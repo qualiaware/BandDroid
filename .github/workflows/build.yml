@@ -64,9 +64,13 @@ jobs:
       - name: Rust bridge
         run: ./build-rust.sh
 
+      # Debug builds share one public dev key (signing/debug.keystore, Android's debug
+      # passwords), so each push's APK installs over the last. Release builds use the secret key.
       - name: Debug APK
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          echo "debug.keystore=$GITHUB_WORKSPACE/signing/debug.keystore" >> local.properties
+          ./gradlew --no-daemon assembleDebug
 
       - uses: actions/upload-artifact@v4
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}

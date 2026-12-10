@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed-icon layer: the hand glyph inside the adaptive icon's 66dp safe zone. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/ic_hand"
-    android:inset="32dp" />
+<!-- BandDroid: themed-icon layer, Band Buddy in one colour (the eyes are holes). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+        <path android:strokeColor="#FF000000" android:strokeWidth="9"
+            android:pathData="M32,58a22,22 0,1 0,44 0a22,22 0,1 0,-44 0" />
+        <path android:fillColor="#FF000000" android:fillType="evenOdd"
+            android:pathData="M47,27h14a9,9 0,0 1,0 18h-14a9,9 0,0 1,0 -18zM45.2,36a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0zM57.2,36a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0z" />
+        <path android:strokeColor="#FF000000" android:strokeWidth="3" android:strokeLineCap="round" android:strokeAlpha="1"
+            android:pathData="M24,52q-4,6 0,12M84,52q4,6 0,12" />
+</vector>
