@@ -93,7 +93,7 @@ class MetaSignIn : Activity() {
                 if (isDestroyed) return@runOnUiThread
                 start.onSuccess {
                     native = it.getString("native")
-                    status.text = "Sign in with your Meta account. Air Gestures only keeps the resulting session."
+                    status.text = "Sign in with your Meta account. BandDroid only keeps the resulting session."
                     web.loadUrl(it.getString("url"))
                 }.onFailure { fail(it.message ?: "couldn't reach Meta") }
             }

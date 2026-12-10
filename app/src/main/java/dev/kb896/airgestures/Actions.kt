@@ -185,7 +185,7 @@ class Actions(
 
     /** Navigation goes through its own accessibility service, when it's switched on. */
     private fun navigate(how: (NavigateService) -> String?): String? {
-        val service = NavigateService.instance ?: return "navigation needs Air Gestures navigation on (Setup)"
+        val service = NavigateService.instance ?: return "navigation needs BandDroid navigation on (Setup)"
         // (Not instance?.let(how) ?: …: a move that worked returns null too.)
         return how(service)
     }

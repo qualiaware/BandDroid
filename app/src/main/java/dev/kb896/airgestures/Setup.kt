@@ -115,7 +115,7 @@ object Setup {
             val on = TouchService.instance != null
             add(Step(
                 "Screen gestures",
-                if (on) "On" else "Settings, Accessibility, Air Gestures. If it's greyed out: App info, then Allow restricted settings",
+                if (on) "On" else "Settings, Accessibility, BandDroid. If it's greyed out: App info, then Allow restricted settings",
                 on,
                 "Turn on",
             ) { it.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
@@ -125,7 +125,7 @@ object Setup {
             val on = NavigateService.instance != null
             add(Step(
                 "Screen navigation",
-                if (on) "On" else "Settings, Accessibility, Air Gestures navigation. It reads the screen's layout to find what to focus; nothing is kept or sent",
+                if (on) "On" else "Settings, Accessibility, BandDroid navigation. It reads the screen's layout to find what to focus; nothing is kept or sent",
                 on,
                 "Turn on",
             ) { it.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })

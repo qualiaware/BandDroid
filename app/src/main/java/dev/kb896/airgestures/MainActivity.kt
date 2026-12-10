@@ -126,16 +126,16 @@ class MainActivity : Screen() {
         if (release == null) return
         val version = release.tag.removePrefix("v")
         val notes = UpdateCheck.plain(release.notes).lineSequence().map { it.removePrefix("• ") }.firstOrNull { it.isNotBlank() }
-        update.addView(card("Air Gestures $version is out", column(gap = 12f).apply {
+        update.addView(card("BandDroid $version is out", column(gap = 12f).apply {
             addView(Cb.text(context, 14f, color = Cb.INK_500).apply {
                 text = listOfNotNull("You have ${UpdateCheck.version(context)}.", notes).joinToString(" ")
             })
             // The store first; with it on the phone it's the only way. Checked on every render,
             // so installing it and coming back leaves just its pill. Side by side where they fit.
-            val store = UpdateCheck.storeInstalled(context)
+            // BandDroid: no 896 Store (it only carries Air Gestures); the APK from GitHub Releases.
             addView(rowOrColumn(gap = 10f).apply {
-                addView(storePill { if (store) UpdateCheck.inStore(context)?.let(::startActivity) else openUrl(UpdateCheck.STORE_SITE) })
-                if (!store) addView(pill("Update", R.drawable.ic_arrow_down) { openUrl(UpdateCheck.APK) }.first)
+                addView(pill("Update", R.drawable.ic_arrow_down) { openUrl(UpdateCheck.APK) }.first)
+                addView(pill("What's new") { openUrl(UpdateCheck.RELEASES) }.first)
             })
         }))
     }
@@ -230,7 +230,7 @@ class MainActivity : Screen() {
                 layoutParams = LinearLayout.LayoutParams(dpi(36f), dpi(36f))
             })
             // The wordmark: Geist Bold at −0.03em with a faint full stop.
-            val mark = SpannableString("Air Gestures.").apply {
+            val mark = SpannableString("BandDroid.").apply {
                 setSpan(ForegroundColorSpan(Cb.INK_400), length - 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             addView(Cb.text(context, 28f, R.font.geist_bold, Cb.INK_900, -.03f).apply { text = mark }, weighted())

@@ -1,77 +1,70 @@
-# air-gestures-android
+# BandDroid
 
-Use a **Meta Neural Band** with an Android phone: thumb swipes, taps, a middle-finger hold
-and pinch-and-turn control music, volume, brightness and the screen. The Android side of
-[air-gestures](https://gitlab.com/896kb/air-gestures) for Linux. Not affiliated with Meta.
+Meta Neural Band gestures on Android, with extra features on top.
 
-Site: <https://band.896.ro>
+BandDroid is a fork of **[Air Gestures for Android](https://gitlab.com/896kb/air-gestures-android)**
+by 896kb ([band.896.ro](https://band.896.ro/)). The band protocol, the app and almost everything
+you'll use come from that project. BandDroid adds the features below and follows upstream
+releases. If you want the original, get Air Gestures. It's great.
+
+Independent and open source (MIT). **Not affiliated with Meta or with the Air Gestures project.**
+The band protocol is reverse-engineered and can change with the band's firmware.
+
+## What BandDroid adds
+
+Planned, in rough order:
+
+- [ ] **Dark mode**, following the system setting
+- [ ] **Battery saver while controls are off**: with controls switched off by gesture (the band
+      still connected), the band streams as little as possible
+- [ ] **Haptics per notification**: a different buzz pattern for each app
+- [ ] **Haptic time**: a gesture buzzes out the time (hours, then tens of minutes)
+- [ ] **Air mouse**: a gesture turns on a cursor moved by your forearm, pinch to click.
+      Ported from [Band Lab](https://github.com/qualiaware/BandLab)
+
+Everything else is Air Gestures: profiles per app, screen taps and swipes, the dial, sequences,
+automation broadcasts, handwriting, firmware updates, two bands.
 
 ## Install
 
-Download the latest APK and install it on an Android 10+ phone:
+Get `banddroid.apk` from [Releases](https://github.com/qualiaware/BandDroid/releases/latest).
+Android 13+, arm64. BandDroid has its own app ID (`cc.qualia.banddroid`), so it installs next to
+Air Gestures instead of replacing it. Don't run both connected to the same band at once.
 
-<https://gitlab.com/896kb/air-gestures-android/-/releases/permalink/latest/downloads/air-gestures.apk>
+Setup, claiming a band and every feature work as in Air Gestures. Its guide:
+[docs/AIR-GESTURES-README.md](docs/AIR-GESTURES-README.md).
 
-Tested on a Xiaomi 17 Pro. On HyperOS, turn on **Autostart** for the app and set its battery
-saver to **No restrictions**, or the system stops it in the background.
-
-## Set up
-
-The band can be claimed right on the phone: tap **Claim** under Setup, sign in to Meta on
-Meta's own page in the app, then hold the band's button for 3 seconds until it flashes
-(pairing mode) and pick it in the system's list, which also links it so Android can wake
-the app when the band comes into range. Claiming makes the phone the band's owner: it unlinks the band from Meta's
-glasses and app, and a key from a computer that claimed it before stops working. The app
-keeps the Meta sign-in encrypted on the phone; **Sign out** under Setup deletes it.
-
-Or use a band that was claimed with the Linux app:
-
-1. On the computer, claim the band with `air-gestures pair`, then run `air-gestures export`;
-   it writes `air-gestures-band.json` (the owner key and the band's address).
-2. Copy that file to the phone and pick it under **Setup → Owner key → Import**.
-3. Run `air-gestures disconnect` on the computer (the band talks to one device at a time)
-   and tap the power button in the app.
-
-It works the other way too: **Setup → Export the key** saves the same file from the phone, and
-`air-gestures import air-gestures-band.json` uses it on the computer. Keep the file private and
-delete it once imported: anyone holding it can control the band.
-
-The first connection may need the band in pairing mode (hold its button 3 s); after that the
-phone reconnects on its own.
-
-## What it does
-
-Every gesture except the middle hold can be mapped: play or pause, next or previous track,
-volume, mute, brightness, swipe the screen up, down, left or right, Back, Home, Recent apps,
-the flashlight, or open an app you pick. Pinch and turn is a dial for volume, playback
-position (5 s per step) or brightness. The middle hold turns the controls off and on.
-Screen actions and opening apps need the app's accessibility service; brightness needs
-**Modify system settings**; playback position needs **notification access** (to reach the
-playing app's media session; no notifications are read). The app shows each under Setup
-when a gesture needs it.
+Automation broadcasts keep Air Gestures' action, `dev.kb896.airgestures.GESTURE`, so Tasker,
+MacroDroid, Home Assistant and Hand Bridge setups keep working.
 
 ## Build
 
-Needs the Android SDK (platform 36) and NDK, JDK 21, and Rust with the
-`aarch64-linux-android` target and `cargo-ndk`.
+Android SDK 36 and NDK, JDK 21, Rust with the `aarch64-linux-android` target and `cargo-ndk`.
 
-`rust/band-core` is a git submodule ([band-core](https://gitlab.com/896kb/band-core), shared with the Linux daemon): clone with `git clone --recursive`, or run `git submodule update --init` after a plain clone.
+    git clone --recurse-submodules https://github.com/qualiaware/BandDroid
+    ./build-rust.sh
+    ./gradlew assembleDebug
 
-```sh
-./build-rust.sh      # the Rust bridge → app/src/main/jniLibs
-./gradlew assembleDebug
-```
+GitHub Actions builds an APK on every push (under the run's artifacts). Pushing a tag `vX.Y.Z`
+publishes a signed release, when the repository has the signing secrets `KEYSTORE_BASE64`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
 
-A debug build is its own app, `dev.kb896.airgestures.dev` ("Air Gestures (dev)", with a dev
-tab on its icon), so it installs beside the release instead of over it. Only one of them
-can hold the band at a time. `scripts/push-identity.sh` gives it the desktop's band key.
+## Following upstream
 
-`cd rust && cargo test` runs the protocol and bridge tests against a simulated band.
+    git remote add upstream https://gitlab.com/896kb/air-gestures-android.git
+    git fetch upstream && git merge upstream/master
 
-## License
+The Kotlin package stays `dev.kb896.airgestures` and BandDroid's changes stay small and labelled
+`BandDroid:` in the code, so merges stay easy. Fixes that make sense for everyone go back to Air
+Gestures as merge requests on GitLab.
 
-MIT, see [`LICENSE`](LICENSE). Parts of the protocol core started from
-[callbacked/kinesis](https://github.com/callbacked/kinesis) (MIT), whose notice is in
-[`LICENSE-kinesis`](LICENSE-kinesis). Fonts: Geist (OFL). Icons: Lucide (ISC). Handwriting
-word data: `app/src/main/assets/words.txt` from FrequencyWords (CC BY-SA 4.0, and so this
-file too), `pairs.txt` from Tatoeba (CC BY 2.0 FR); see `app/src/main/assets/licenses.txt`.
+## Credits and licences
+
+- [Air Gestures for Android](https://gitlab.com/896kb/air-gestures-android) and
+  [band-core](https://gitlab.com/896kb/band-core) by 896kb and contributors, MIT (`LICENSE`).
+  Contributors include David Ljung Madison Stellar (firmware updates, handwriting, two bands)
+  and iinsaane (band vibration).
+- [Kinesis](https://github.com/callbacked/kinesis) by callbacked, MIT (`LICENSE-kinesis`).
+- Geist font (OFL-1.1), Lucide icons (ISC), FrequencyWords word data (CC BY-SA 4.0), Tatoeba
+  pairs (CC BY 2.0 FR). See the `LICENSE-*` files and Setup › Licenses in the app.
+- BandDroid changes: Copyright (c) 2026 Paul / Qualiaware, MIT.

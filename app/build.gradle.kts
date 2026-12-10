@@ -22,15 +22,17 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.kb896.airgestures"
+        // BandDroid: its own app id, so it installs beside Air Gestures. The Kotlin package
+        // stays dev.kb896.airgestures to keep upstream merges clean.
+        applicationId = "cc.qualia.banddroid"
         // Android 13: L2CAP channels (29) and the companion link's AssociationInfo API (33).
         minSdk = 33
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         // Release builds take the tag (v0.3.9 → 0.3.9); a local build is the work after the last release.
-        versionName = System.getenv("CI_COMMIT_TAG")?.removePrefix("v") ?: "0.9.31-dev"
+        versionName = (System.getenv("RELEASE_TAG") ?: System.getenv("CI_COMMIT_TAG"))?.removePrefix("v") ?: "0.1.0-dev"
         ndk { abiFilters += listOf("arm64-v8a") }
-        manifestPlaceholders["appLabel"] = "Air Gestures"
+        manifestPlaceholders["appLabel"] = "BandDroid"
     }
 
     signingConfigs {
@@ -57,7 +59,7 @@ android {
             // Debug builds are their own app (dev.kb896.<app>.dev, "(dev)", a "dev" tab on the
             // icon from src/debug/res), so one installs beside the release instead of over it.
             applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "Air Gestures (dev)"
+            manifestPlaceholders["appLabel"] = "BandDroid (dev)"
         }
         getByName("release") {
             isDebuggable = false

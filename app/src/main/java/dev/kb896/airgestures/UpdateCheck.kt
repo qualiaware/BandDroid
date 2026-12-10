@@ -12,7 +12,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Every two hours at most, ask GitLab for the newest release. If it is newer than
+ * BandDroid: releases come from GitHub (qualiaware/BandDroid), not GitLab or the 896 Store.
+ *
+ * Every two hours at most, ask GitHub for the newest release. If it is newer than
  * this build, say so once, in a notification that carries the release notes; the
  * app also shows it at the top of the screen. Both update through the 896 Store
  * when it's on the phone, else offer to get the store or the APK's permanent
@@ -23,26 +25,27 @@ import java.net.URL
  * so a 0.3.9 release does not nag it, and a 0.4.0 does.
  */
 object UpdateCheck {
-    private const val TAG = "AirGesturesUpdate"
+    private const val TAG = "BandDroidUpdate"
     private const val PREFS = "update_check"
     private const val CHANNEL = "updates"
     private const val NOTIFICATION_ID = 4711
     const val EVERY_MS = 2L * 60 * 60 * 1000
-    private const val API = "https://gitlab.com/api/v4/projects/86888806/releases?per_page=1"
-    const val APK = "https://gitlab.com/896kb/air-gestures-android/-/releases/permalink/latest/downloads/air-gestures.apk"
+    private const val API = "https://api.github.com/repos/qualiaware/BandDroid/releases/latest"
+    const val APK = "https://github.com/qualiaware/BandDroid/releases/latest/download/banddroid.apk"
+    const val RELEASES = "https://github.com/qualiaware/BandDroid/releases"
     /** The 896 Store, and the site to get it from. */
     const val STORE = "dev.kb896.store"
     const val STORE_SITE = "https://store.896.ro/"
 
     data class Release(val tag: String, val notes: String)
 
-    fun storeInstalled(context: Context) = runCatching { context.packageManager.getPackageInfo(STORE, 0) }.isSuccess
+    /** BandDroid isn't in the 896 Store, so it never counts as installed for this app. */
+    @Suppress("UNUSED_PARAMETER")
+    fun storeInstalled(context: Context) = false
 
     /** The store's page for this app, starting the update; a store too old for the link just opens. Null without the store. */
-    fun inStore(context: Context): Intent? {
-        val link = Intent(Intent.ACTION_VIEW, Uri.parse("kb896store://app/${context.packageName}?update=1")).setPackage(STORE)
-        return if (link.resolveActivity(context.packageManager) != null) link else context.packageManager.getLaunchIntentForPackage(STORE)
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun inStore(context: Context): Intent? = null
 
     fun version(context: Context): String =
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
@@ -77,7 +80,8 @@ object UpdateCheck {
         val connection = URL(API).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 15_000
-        connection.setRequestProperty("User-Agent", "air-gestures-android")
+        connection.setRequestProperty("User-Agent", "banddroid")
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
         val body = connection.run {
             try {
                 if (responseCode == 200) inputStream.bufferedReader().readText() else null
@@ -85,10 +89,10 @@ object UpdateCheck {
                 disconnect()
             }
         } ?: return null
-        val first = org.json.JSONArray(body).optJSONObject(0) ?: return null
-        val tag = first.optString("tag_name").ifEmpty { return null }
+        val latest = org.json.JSONObject(body)
+        val tag = latest.optString("tag_name").ifEmpty { return null }
         // The notes are the changelog, then an install section the app doesn't need.
-        return Release(tag, first.optString("description").substringBefore("## Install").trim())
+        return Release(tag, latest.optString("body").substringBefore("## Install").trim())
     }
 
     /** "v0.3.9" against "0.3.8" or "0.3.9-dev": numerically, by the base version. */
@@ -126,18 +130,16 @@ object UpdateCheck {
             context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         fun open(url: String, code: Int) = open(Intent(Intent.ACTION_VIEW, Uri.parse(url)), code)
-        // As the card on Home: the store first, and with it on the phone the only way.
-        val store = inStore(context)?.let { open(it, 3) }
+
         val version = release.tag.removePrefix("v")
         val text = plain(release.notes).ifBlank { "Tap to update." }
         val notification = Notification.Builder(context, CHANNEL)
-            .setContentTitle("Air Gestures $version is out, you have ${version(context)}")
+            .setContentTitle("BandDroid $version is out, you have ${version(context)}")
             .setContentText(text.lineSequence().firstOrNull().orEmpty())
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setSmallIcon(R.drawable.ic_hand)
-            .setContentIntent(store ?: open(STORE_SITE, 2))
-            .addAction(Notification.Action.Builder(null, "Update via 896 Store", store ?: open(STORE_SITE, 2)).build())
-            .apply { if (store == null) addAction(Notification.Action.Builder(null, "Update", open(APK, 1)).build()) }
+            .setContentIntent(open(RELEASES, 2))
+            .addAction(Notification.Action.Builder(null, "Update", open(APK, 1)).build())
             .setAutoCancel(true)
             .build()
         manager.notify(NOTIFICATION_ID, notification)

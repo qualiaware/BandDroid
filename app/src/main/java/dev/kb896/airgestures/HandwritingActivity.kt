@@ -236,7 +236,7 @@ class HandwritingActivity : GestureScreen() {
         if (!WriteService.enabled(this)) {
             confirm(
                 "Turn on the text field service",
-                "To type into text fields, Air Gestures needs its \"handwriting in text fields\" accessibility " +
+                "To type into text fields, BandDroid needs its \"handwriting in text fields\" accessibility " +
                     "service. It notices which field you're in and changes only that field's text; password " +
                     "fields are left alone, and nothing leaves the phone.\n\nIn Accessibility, tap Installed apps, then " +
                     "turn on \"${applicationInfo.loadLabel(packageManager)} handwriting in text fields\".",
