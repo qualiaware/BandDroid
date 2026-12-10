@@ -98,6 +98,15 @@
         <activity android:name=".CallsActivity" android:exported="false" />
         <activity android:name=".HandwritingActivity" android:exported="false" />
         <!-- BandDroid -->
+        <activity
+            android:name=".WakeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".BuzzesActivity" android:exported="false" />
         <activity android:name=".BuzzEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".GestureActivity" android:exported="false" />

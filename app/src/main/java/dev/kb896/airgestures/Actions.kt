@@ -86,6 +86,10 @@ class Actions(
             "screen.back", "screen.home", "screen.recents" ->
                 return screen(action).also { if (it == null && fromBand && action.startsWith("screen.swipe")) stepDetent() }
             "torch.toggle" -> return torch()
+            "screen.wake" -> return wake()
+            "screen.lock" -> return (TouchService.instance ?: return "locking needs screen gestures on (Setup)")
+                .performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+                .let { if (it) null else "the phone didn't lock" }
             "dial.seek_forward" -> return seek(+SEEK_STEP, fromBand)
             "dial.seek_back" -> return seek(-SEEK_STEP, fromBand)
             "assistant.voice" -> return assistant()
@@ -162,6 +166,18 @@ class Actions(
         seekTarget = to
         seekAt = now
         return null
+    }
+
+    /**
+     * BandDroid: turn the screen on at the lock screen, like double-tap to wake. A see-through
+     * screen that asks to turn the display on shows over the lock screen and closes at once.
+     */
+    private fun wake(): String? {
+        val power = context.getSystemService(android.os.PowerManager::class.java)
+        if (power.isInteractive) return null
+        return runCatching {
+            context.startActivity(Intent(context, WakeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        }.exceptionOrNull()?.let { "couldn't wake the screen: ${it.message}" }
     }
 
     /** The flash on or off; needs no permission, and works with the screen off. */

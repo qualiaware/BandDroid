@@ -25,6 +25,22 @@ object Profiles {
 
     @Volatile
     private var cached: ProfileList? = null
+        set(value) {
+            field = value
+            lockedInUse = value?.apps?.containsKey(LOCKED) == true
+        }
+
+    /**
+     * BandDroid: "Phone locked", added to a profile like an app. While the phone is locked its
+     * profile is in force (only if some profile has it; otherwise the app in front, as before).
+     */
+    const val LOCKED = "banddroid.locked"
+
+    @Volatile
+    var locked: Boolean = false
+
+    @Volatile
+    private var lockedInUse = false
 
     /** The app in front, as the accessibility service last saw it (null = unknown). */
     @Volatile
@@ -46,7 +62,7 @@ object Profiles {
 
     /** The app whose own profile counts: the one that announced itself, else the one seen. */
     val foreground: String?
-        get() = announced ?: seen
+        get() = if (locked && lockedInUse) LOCKED else announced ?: seen
 
     private fun prefs(context: Context) = context.getSharedPreferences("air-gestures", Context.MODE_PRIVATE)
 

@@ -35,6 +35,8 @@ Planned, in rough order:
       that repeats until you answer
 - [x] **Light/dark switch** in the top right of Home (hold it to follow the phone again), and
       the band on Home in black or sand
+- [x] **Phone locked profile**: gestures just for the lock screen, with Wake the screen and
+      Lock the screen actions
 - [ ] **Haptic time**: a gesture buzzes out the time (hours, then tens of minutes)
 - [ ] **Air mouse**: a gesture turns on a cursor moved by your forearm, pinch to click.
       Ported from [Band Lab](https://github.com/qualiaware/BandLab)

@@ -43,6 +43,13 @@ class BandService : Service() {
         selectionChanged(this)
         // Unlocking the phone: the band is likely near and about to be used.
         registerReceiver(unlocked, android.content.IntentFilter(Intent.ACTION_USER_PRESENT))
+        // BandDroid: the Phone locked profile follows the lock screen.
+        registerReceiver(lockWatch, android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        })
+        lockChanged(this, getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked)
         // A call starting or ending swaps the During calls layer in or out.
         calls = CallWatch(this) { remap() }.also { it.start() }
         // The app's Companion (the CDM link), not this class's companion object.
@@ -110,6 +117,7 @@ class BandService : Service() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(unlocked) }
+        runCatching { unregisterReceiver(lockWatch) }
         main.removeCallbacks(updateCheck)
         main.removeCallbacks(idleCheck)
         Alerts.notIdle(this)
@@ -306,6 +314,18 @@ class BandService : Service() {
 
     /** What a band said about itself (see BandLink.deviceInfo). */
     fun deviceInfo(slot: Int = Bands.selected(this)) = band(slot)?.link?.deviceInfo()
+
+    /** BandDroid: off → locked; on → as the lock screen says; unlocked → not. */
+    private val lockWatch = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val locked = when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> true
+                Intent.ACTION_USER_PRESENT -> false
+                else -> context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+            }
+            lockChanged(context, locked)
+        }
+    }
 
     private val unlocked = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = nudge()
@@ -932,6 +952,11 @@ class BandService : Service() {
          * in force (into or out of an app's own), the band gets it and the user is told.
          */
         fun foreground(context: Context, pkg: String?) = front(context) { Profiles.seen = pkg }
+
+        /** BandDroid: the phone locked or unlocked: the Phone locked profile comes or goes. */
+        fun lockChanged(context: Context, locked: Boolean) {
+            if (locked != Profiles.locked) front(context) { Profiles.locked = locked }
+        }
 
         /**
          * An app said it came to the front ([pkg]) or left (null): its own profile applies until

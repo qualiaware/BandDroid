@@ -23,6 +23,10 @@ enum class Action(val id: String, val label: String, val icon: Int) {
     HOME("screen.home", "Home", R.drawable.ic_house),
     RECENTS("screen.recents", "Recent apps", R.drawable.ic_layers),
     FLASHLIGHT("torch.toggle", "Flashlight on or off", R.drawable.ic_flashlight),
+    /** BandDroid: like double-tap to wake: the screen on, at the lock screen. */
+    WAKE("screen.wake", "Wake the screen", R.drawable.ic_sun),
+    /** BandDroid: lock the phone (needs screen gestures on). */
+    LOCK("screen.lock", "Lock the screen", R.drawable.ic_lock),
 
     /** Stored as `tap:<x>,<y>`; the picker asks where. */
     TAP(Tap.PREFIX, "Tap here", R.drawable.ic_crosshair),

@@ -33,7 +33,7 @@ object Labels {
         Mappings.deviceOf(id)?.let { devices.get(it)?.name }?.let { " · $it" }.orEmpty()
 
     /** An app's name, or its package if it's gone. */
-    fun appName(context: Context, pkg: String) = runCatching {
+    fun appName(context: Context, pkg: String) = if (pkg == Profiles.LOCKED) "Phone locked" else runCatching {
         val pm = context.packageManager
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
     }.getOrDefault(pkg)

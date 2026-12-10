@@ -2,7 +2,14 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
-## 0.2.0 (unreleased)
+## 0.3.0 (unreleased)
+
+- Phone locked: add it to a profile like an app (profile › Phone locked), and that profile's
+  gestures apply while the phone is locked; unlocking goes back to the app in front.
+- New actions: Wake the screen (like double-tap to wake, to the lock screen) and Lock the
+  screen (needs screen gestures on).
+
+## 0.2.0
 
 - Buzzes (Setup › Buzzes): what the band plays per app (One buzz, Two buzzes, Three quick,
   Long, Heartbeat, Soft tap, Ring, your own, Off, or Same as phone) and while a call rings

@@ -127,6 +127,12 @@ class ProfileActivity : GestureScreen() {
                     BandService.instance?.remap()
                 }
             }.first)
+            // BandDroid: this profile while the phone is locked (it moves here from another profile).
+            if (Profiles.LOCKED !in mine) addView(pill("Phone locked", R.drawable.ic_lock) {
+                Profiles.update(applicationContext) { it.assigned(Profiles.LOCKED, profileId) }
+                BandService.instance?.remap()
+                render()
+            }.first)
         })
 
         actions.removeAllViews()
@@ -148,7 +154,10 @@ class ProfileActivity : GestureScreen() {
     private fun appRow(pkg: String) = row(gap = 12f).apply {
         setPadding(0, dpi(6f), 0, dpi(6f))
         addView(ImageView(context).apply {
-            runCatching { setImageDrawable(packageManager.getApplicationIcon(pkg)) }
+            if (pkg == Profiles.LOCKED) {
+                setImageResource(R.drawable.ic_lock)
+                imageTintList = android.content.res.ColorStateList.valueOf(Cb.INK_900)
+            } else runCatching { setImageDrawable(packageManager.getApplicationIcon(pkg)) }
             layoutParams = LinearLayout.LayoutParams(dpi(24f), dpi(24f))
         })
         addView(Cb.text(context, 14f, R.font.geist_medium, Cb.INK_900).apply { text = appName(pkg) }, weighted())
