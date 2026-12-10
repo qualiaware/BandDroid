@@ -43,6 +43,11 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
         get() = prefs.getBoolean("band.vibration", true)
         set(value) = prefs.edit().putBoolean("band.vibration", value).apply()
 
+    /** BandDroid: the band stops sending motion while the controls are off (default on). */
+    var motionSaver: Boolean
+        get() = prefs.getBoolean("banddroid.motion_saver", true)
+        set(value) = prefs.edit().putBoolean("banddroid.motion_saver", value).apply()
+
     var notificationVibration: Boolean
         get() = prefs.getBoolean("band.notification_vibration", false)
         set(value) = prefs.edit().putBoolean("band.notification_vibration", value).apply()

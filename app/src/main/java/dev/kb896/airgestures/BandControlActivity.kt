@@ -116,7 +116,7 @@ class BandControlActivity : GestureScreen() {
                 if (palm in chosen) {
                     // Chosen: ink-filled, as the segmented control's active segment.
                     chip.background = NeuDrawable(this@BandControlActivity, 999f, fill = Cb.INK_900, solid = true, soft = false)
-                    chip.setTextColor(android.graphics.Color.WHITE)
+                    chip.setTextColor(Cb.ON_INK)
                 } else {
                     shape.pressed = 0f
                 }

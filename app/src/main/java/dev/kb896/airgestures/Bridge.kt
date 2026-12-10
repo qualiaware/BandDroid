@@ -29,6 +29,8 @@ object Bridge {
     @JvmStatic external fun status(handle: Long): String
     @JvmStatic external fun setPaused(handle: Long, paused: Boolean, now: Double)
     @JvmStatic external fun setBandVibration(handle: Long, enabled: Boolean): ByteArray
+    /** BandDroid: the battery saver switch (acts on the next tick). */
+    @JvmStatic external fun setMotionSaver(handle: Long, on: Boolean)
     @JvmStatic external fun controlsHaptics(handle: Long, paused: Boolean): ByteArray
     @JvmStatic external fun syncControlsHaptics(handle: Long, paused: Boolean): ByteArray
     @JvmStatic external fun profileHaptics(handle: Long, previous: Boolean): ByteArray

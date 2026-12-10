@@ -1,3 +1,0 @@
-[submodule "rust/band-core"]
-	path = rust/band-core
-	url = https://gitlab.com/896kb/band-core.git

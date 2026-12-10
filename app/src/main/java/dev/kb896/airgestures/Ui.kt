@@ -55,7 +55,8 @@ abstract class Screen : Activity() {
      */
     fun show(page: LinearLayout, title: String? = null, floating: View? = null) {
         window.decorView.setBackgroundColor(Cb.PAGE)
-        window.insetsController?.setSystemBarsAppearance(LIGHT_BARS, LIGHT_BARS)
+        // BandDroid: light bars on the light page only (dark mode gets light icons).
+        window.insetsController?.setSystemBarsAppearance(if (Cb.dark) 0 else LIGHT_BARS, LIGHT_BARS)
         if (title != null) page.addView(titleRow(title), 0)
         val scroll = ScrollView(this).apply {
             addView(page)
@@ -171,7 +172,7 @@ abstract class Screen : Activity() {
 
     /** A segmented control's segment, active (ink-filled, selected) or not. */
     fun markSegment(view: TextView, active: Boolean) {
-        view.setTextColor(if (active) android.graphics.Color.WHITE else Cb.INK_700)
+        view.setTextColor(if (active) Cb.ON_INK else Cb.INK_700)
         view.background = if (active) GradientDrawable().apply {
             cornerRadius = dp(999f)
             setColor(Cb.INK_900)

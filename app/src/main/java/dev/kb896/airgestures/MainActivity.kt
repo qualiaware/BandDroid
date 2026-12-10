@@ -143,7 +143,7 @@ class MainActivity : Screen() {
     /** The site's store button: the ink pill with the store's icon. */
     private fun storePill(onClick: () -> Unit) = pill("Update via 896 Store", onClick = onClick).first.apply {
         background = NeuDrawable(context, 999f, fill = Cb.INK_900, solid = true, soft = false)
-        setTextColor(android.graphics.Color.WHITE)
+        setTextColor(Cb.ON_INK)
         val icon = context.getDrawable(R.drawable.store_896)!!.apply { setBounds(0, 0, dpi(18f), dpi(18f)) }
         setCompoundDrawables(icon, null, null, null)
         compoundDrawablePadding = dpi(8f)
@@ -181,6 +181,20 @@ class MainActivity : Screen() {
     private fun hero(): View? {
         val video = runCatching { assets.openFd("meta-band.mp4") }.getOrNull() ?: return null
         val texture = TextureView(this).apply {
+            // BandDroid: in dark mode the grey video is turned negative and darkened, so its
+            // light background becomes the dark page and the band shows light on it.
+            if (Cb.dark) {
+                val k = -0.786f
+                val o = 0.85f * 255
+                setLayerPaint(android.graphics.Paint().apply {
+                    colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
+                        k, 0f, 0f, 0f, o,
+                        0f, k, 0f, 0f, o,
+                        0f, 0f, k, 0f, o,
+                        0f, 0f, 0f, 1f, 0f,
+                    ))
+                })
+            }
             surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                 override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
                     prepared = false
@@ -225,7 +239,7 @@ class MainActivity : Screen() {
     private fun header() = column(gap = 6f).apply {
         addView(row(gap = 10f).apply {
             addView(ImageView(context).apply {
-                setImageResource(R.drawable.app_mark)
+                setImageResource(AppIcons.current(context).mark)
                 contentDescription = null
                 layoutParams = LinearLayout.LayoutParams(dpi(36f), dpi(36f))
             })
@@ -385,7 +399,7 @@ class MainActivity : Screen() {
             for (i in 0 until track.childCount) {
                 val view = track.getChildAt(i) as TextView
                 val active = order.getOrNull(i) == selected
-                view.setTextColor(if (active) android.graphics.Color.WHITE else Cb.INK_700)
+                view.setTextColor(if (active) Cb.ON_INK else Cb.INK_700)
                 view.background = if (active) GradientDrawable().apply {
                     cornerRadius = dp(999f)
                     setColor(Cb.INK_900)
@@ -508,7 +522,7 @@ class MainActivity : Screen() {
         val wrist = Prefs(this).hand.takeIf { it != "band" } ?: state.hand
         for ((view, name) in listOf(wristLeft to "left", wristRight to "right")) {
             val active = wrist == name
-            view.setTextColor(if (active) android.graphics.Color.WHITE else Cb.INK_700)
+            view.setTextColor(if (active) Cb.ON_INK else Cb.INK_700)
             view.background = if (active) GradientDrawable().apply {
                 cornerRadius = dp(999f)
                 setColor(Cb.INK_900)

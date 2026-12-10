@@ -6,3 +6,8 @@
 /rust/target/
 /identity/
 *.apk
+
+# BandDroid: never commit signing keys
+signing/
+*.jks
+*.keystore

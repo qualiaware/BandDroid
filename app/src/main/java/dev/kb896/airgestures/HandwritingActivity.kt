@@ -250,7 +250,7 @@ class HandwritingActivity : GestureScreen() {
         val segments = labels.mapIndexed { i, text -> segment(text) { onPick(i) } }
         segments.forEachIndexed { i, view ->
             val active = i == selected
-            view.setTextColor(if (active) android.graphics.Color.WHITE else Cb.INK_700)
+            view.setTextColor(if (active) Cb.ON_INK else Cb.INK_700)
             view.background = if (active) GradientDrawable().apply {
                 cornerRadius = dp(999f)
                 setColor(Cb.INK_900)

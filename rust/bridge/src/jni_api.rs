@@ -149,6 +149,17 @@ pub extern "system" fn Java_dev_kb896_airgestures_Bridge_setPaused<'local>(
     unsafe { connection(handle) }.set_paused(paused != 0, now);
 }
 
+/// BandDroid: the battery saver switch.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_setMotionSaver<'local>(
+    _env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    on: jboolean,
+) {
+    unsafe { connection(handle) }.set_motion_saver(on != 0);
+}
+
 macro_rules! haptics_method {
     ($name:ident, $method:ident, $arg:ty, $convert:expr) => {
         #[unsafe(no_mangle)]

@@ -50,21 +50,46 @@
         android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+        android:theme="@style/BandDroid"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true">
+        <!-- BandDroid: the launcher icon always opens Home, not the last screen used. -->
         <activity
             android:name=".MainActivity"
+            android:clearTaskOnLaunch="true"
             android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            <!-- BandDroid: the launcher entries are the icon aliases below (see AppIcons). -->
             <!-- Long-pressing one of the Quick Settings tiles opens the app. -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
         </activity>
+
+        <!-- BandDroid: one launcher entry per app icon; AppIcons enables exactly one. -->
+        <activity-alias
+            android:name=".IconNebula"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_nebula"
+            android:roundIcon="@mipmap/ic_launcher_nebula"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconBuddy"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_buddy"
+            android:roundIcon="@mipmap/ic_launcher_buddy"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity android:name=".GesturesActivity" android:exported="false" />
         <activity android:name=".ProfileActivity" android:exported="false" />

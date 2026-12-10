@@ -98,6 +98,8 @@ class BandLink(
         publishStatus()
     }
 
+    /** BandDroid: the battery saver switch. */
+    fun setMotionSaver(on: Boolean) = synchronized(lock) { if (handle != 0L) Bridge.setMotionSaver(handle, on) }
     fun setBandVibration(enabled: Boolean) = synchronized(lock) { enqueueHaptics(HapticCommand.BandVibration(enabled)) }
     fun controlsHaptics(paused: Boolean) = synchronized(lock) { enqueueHaptics(HapticCommand.Controls(paused)) }
     fun syncControlsHaptics(paused: Boolean) = synchronized(lock) { enqueueHaptics(HapticCommand.SyncControls(paused)) }
@@ -407,6 +409,7 @@ class BandLink(
             synchronized(lock) {
                 handle = Bridge.open(key.readBytes(), guess, prefs.paused, prefs.profilesJson())
                 Bridge.setBandVibration(handle, prefs.bandVibration)
+                Bridge.setMotionSaver(handle, prefs.motionSaver)
                 Bridge.setForeground(handle, Profiles.foreground ?: "")
                 Bridge.setInCall(handle, CallWatch.inCall)
                 Bridge.setPractice(handle, practice)

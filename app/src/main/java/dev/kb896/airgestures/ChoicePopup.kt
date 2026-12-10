@@ -54,7 +54,7 @@ class ChoicePopup(private val service: AccessibilityService) {
                 textSize = 17f
                 maxLines = 1
                 typeface = Cb.font(service, if (i == pick) R.font.geist_semibold else R.font.geist_medium)
-                setTextColor(if (i == pick) android.graphics.Color.WHITE else Cb.INK_900)
+                setTextColor(if (i == pick) Cb.ON_INK else Cb.INK_900)
                 setPadding(dp(12f).toInt(), dp(7f).toInt(), dp(12f).toInt(), dp(7f).toInt())
                 if (i == pick) background = GradientDrawable().apply {
                     cornerRadius = dp(10f)

@@ -24,24 +24,32 @@ import android.widget.TextView
  * colour only on near-black chips.
  */
 object Cb {
-    // tokens/colors.css
-    const val INK_900 = 0xFF111214.toInt()
-    const val INK_800 = 0xFF1E1F21.toInt()
-    const val INK_700 = 0xFF2A2B2E.toInt()
-    const val INK_500 = 0xFF5C5E63.toInt()
-    const val INK_400 = 0xFF7C7F85.toInt()
-    const val INK_300 = 0xFFA3A5AA.toInt()
+    // tokens/colors.css. BandDroid: each tone has a dark-mode twin, picked by the phone's
+    // dark theme setting (read live, so a screen opened after the switch follows it).
+    val dark: Boolean
+        get() = (android.content.res.Resources.getSystem().configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    val INK_900 get() = if (dark) 0xFFEDEDF0.toInt() else 0xFF111214.toInt()
+    val INK_800 get() = if (dark) 0xFFDCDDE1.toInt() else 0xFF1E1F21.toInt()
+    val INK_700 get() = if (dark) 0xFFC8CACF.toInt() else 0xFF2A2B2E.toInt()
+    val INK_500 get() = if (dark) 0xFF9EA1A7.toInt() else 0xFF5C5E63.toInt()
+    val INK_400 get() = if (dark) 0xFF888B91.toInt() else 0xFF7C7F85.toInt()
+    val INK_300 get() = if (dark) 0xFF5E6166.toInt() else 0xFFA3A5AA.toInt()
     /**
      * The page: CargoBolt's lightest tone (ink-25 #f0f0f2) instead of ink-100, so
      * the band's product video (its white regraded to exactly this) sits on the
      * page with no frame (#f1f1f3 is what the phone's decoder makes of it).
-     * Still the light source: highlights are pure white.
+     * Still the light source: highlights are pure white. Dark: a near-black grey, so the
+     * soft shadows still have somewhere darker to fall.
      */
-    const val PAGE = 0xFFF1F1F3.toInt()
-    const val HAIRLINE = 0x21111214 // rgba(17,18,20,.13)
-    const val NEU_LIGHT = 0xC7FFFFFF.toInt() // rgba(255,255,255,.78)
-    const val NEU_DARK = 0x33111214 // rgba(17,18,20,.20)
-    const val SOLID_DROP = 0x42111214 // rgba(17,18,20,.26)
+    val PAGE get() = if (dark) 0xFF1B1C1F.toInt() else 0xFFF1F1F3.toInt()
+    val HAIRLINE get() = if (dark) 0x26FFFFFF else 0x21111214 // rgba(17,18,20,.13)
+    val NEU_LIGHT get() = if (dark) 0x12FFFFFF else 0xC7FFFFFF.toInt() // rgba(255,255,255,.78)
+    val NEU_DARK get() = if (dark) 0x8C000000.toInt() else 0x33111214 // rgba(17,18,20,.20)
+    val SOLID_DROP get() = if (dark) 0x99000000.toInt() else 0x42111214 // rgba(17,18,20,.26)
+    /** BandDroid: text on a solid ink fill (an active pill): white, or dark ink in dark mode. */
+    val ON_INK get() = if (dark) 0xFF111214.toInt() else 0xFFFFFFFF.toInt()
 
     /** A status: neon fill with its near-black label (never neon on the page tone). */
     enum class Signal(val fill: Int, val label: Int) {

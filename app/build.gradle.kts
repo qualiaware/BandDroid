@@ -56,10 +56,9 @@ android {
 
     buildTypes {
         getByName("debug") {
-            // Debug builds are their own app (dev.kb896.<app>.dev, "(dev)", a "dev" tab on the
-            // icon from src/debug/res), so one installs beside the release instead of over it.
-            applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "BandDroid (dev)"
+            // BandDroid: one app, not a separate "(dev)" one. With the release key in the
+            // environment, debug builds are signed with it too, so any build installs over any other.
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
         getByName("release") {
             isDebuggable = false

@@ -1,0 +1,27 @@
+# CI for band-core: the tests (against the simulated band) and clippy, on every push.
+# It releases nothing; the apps pin a commit of this repository as a git submodule.
+
+# Every job runs on the homelab's docker runner (brigadahq-docker), not GitLab's
+# metered shared runners.
+default:
+  tags: [docker]
+  # A fixed toolchain: a newer clippy adds lints, which would fail a commit that passed.
+  image: rust:1.99-bookworm
+
+variables:
+  CARGO_HOME: "$CI_PROJECT_DIR/.cargo-home"
+  CARGO_TERM_COLOR: "always"
+
+test:
+  cache:
+    key:
+      files: [Cargo.lock]
+    paths:
+      - .cargo-home/registry/index/
+      - .cargo-home/registry/cache/
+      - .cargo-home/git/db/
+      - target/
+  script:
+    - rustup component add clippy
+    - cargo test --locked
+    - cargo clippy --locked --all-targets -- -D warnings

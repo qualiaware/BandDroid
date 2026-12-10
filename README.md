@@ -24,10 +24,14 @@ Claude's.
 
 Planned, in rough order:
 
-- [ ] **Dark mode**, following the system setting
-- [ ] **Battery saver while controls are off**: with controls switched off by gesture (the band
-      still connected), the band streams as little as possible
-- [ ] **Haptics per notification**: a different buzz pattern for each app
+- [x] **Dark mode**, following the system setting
+- [x] **Battery saver while controls are off**: with the controls switched off by gesture (the
+      band still connected), the band stops streaming motion and is polled less; gestures keep
+      coming, so the on/off gesture still works. Setup shows the band's drain per hour with the
+      controls on, off with the saver, and off without it
+- [x] **App icons**: Nebula Buddy (default) or Band Buddy, picked in Setup
+- [ ] **Haptics per notification**: a buzz pattern for each app, continuous for calls, or the
+      phone's own vibration pattern
 - [ ] **Haptic time**: a gesture buzzes out the time (hours, then tens of minutes)
 - [ ] **Air mouse**: a gesture turns on a cursor moved by your forearm, pinch to click.
       Ported from [Band Lab](https://github.com/qualiaware/BandLab)
@@ -38,6 +42,8 @@ automation broadcasts, handwriting, firmware updates, two bands.
 ## Install
 
 Get `banddroid.apk` from [Releases](https://github.com/qualiaware/BandDroid/releases/latest).
+Moving from Air Gestures: there, Setup › Export the key and Back up settings; here, Setup ›
+Import and Restore settings.
 Android 13+, arm64. BandDroid has its own app ID (`cc.qualia.banddroid`), so it installs next to
 Air Gestures instead of replacing it. Don't run both connected to the same band at once.
 
@@ -51,13 +57,19 @@ MacroDroid, Home Assistant and Hand Bridge setups keep working.
 
 Android SDK 36 and NDK, JDK 21, Rust with the `aarch64-linux-android` target and `cargo-ndk`.
 
-    git clone --recurse-submodules https://github.com/qualiaware/BandDroid
+    git clone https://github.com/qualiaware/BandDroid
     ./build-rust.sh
     ./gradlew assembleDebug
 
-GitHub Actions builds an APK on every push (under the run's artifacts). Pushing a tag `vX.Y.Z`
-publishes a signed release, when the repository has the signing secrets `KEYSTORE_BASE64`,
-`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+Every APK is signed with BandDroid's one release key, so any build installs over any other.
+Without the key in the environment, a local build is signed with your machine's debug key and
+can't update an installed BandDroid.
+
+    KEYSTORE_PATH=… KEYSTORE_PASSWORD=… KEY_ALIAS=banddroid KEY_PASSWORD=… ./gradlew assembleRelease
+
+GitHub Actions builds a signed APK on every push (under the run's artifacts) and publishes a
+release for a tag `vX.Y.Z`, once the repository has the secrets `KEYSTORE_BASE64`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Without them it only checks that it builds.
 
 ## Following upstream
 
@@ -72,6 +84,8 @@ Gestures as merge requests on GitLab.
 
 - [Air Gestures for Android](https://gitlab.com/896kb/air-gestures-android) and
   [band-core](https://gitlab.com/896kb/band-core) by 896kb and contributors, MIT (`LICENSE`).
+  `rust/band-core` is band-core `c94a5d4` copied in (not a submodule), with BandDroid's battery
+  saver added to `session.rs`.
   Contributors include David Ljung Madison Stellar (firmware updates, handwriting, two bands)
   and iinsaane (band vibration).
 - [Kinesis](https://github.com/callbacked/kinesis) by callbacked, MIT (`LICENSE-kinesis`).

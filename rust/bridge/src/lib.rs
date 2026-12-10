@@ -36,6 +36,11 @@ use status::Status;
 /// Battery query period and the quiet time before a stream-state query.
 const BATTERY_EVERY: f64 = 5.0;
 const QUIET_QUERY: f64 = 2.0;
+/// BandDroid: with the battery saver on, the band is asked less often too.
+const SAVER_BATTERY_EVERY: f64 = 60.0;
+const SAVER_QUIET_QUERY: f64 = 10.0;
+/// BandDroid: a calibration screen asked for the palm this recently: motion stays on.
+const PALM_SCREEN_HOLD: f64 = 10.0;
 const OFF_PULSE_MS: u64 = 80;
 const ON_PULSE_MS: u64 = 300;
 const PROFILE_PULSE_MS: u64 = 40;
@@ -80,6 +85,13 @@ pub struct Connection {
     roll: palmlive::LiveRoll,
     /// The Handwriting layer (see [`Self::set_writing_layer`]).
     writing_layer: WritingLayer,
+    /// BandDroid: the app's battery saver switch (see [`Self::set_motion_saver`]).
+    motion_saver: bool,
+    /// BandDroid: screens that need motion while the controls are off.
+    practice: bool,
+    teaching: bool,
+    drag_teaching: bool,
+    last_palm_query: std::cell::Cell<f64>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -107,6 +119,8 @@ struct Snapshot<'a> {
     ota_items: Vec<serde_json::Value>,
     /// A draw session is open (a reconnecting app closes a pad left open).
     drawing: bool,
+    /// BandDroid: the battery saver has the band's motion off right now.
+    motion_saving: bool,
     #[serde(flatten)]
     status: &'a Status,
 }
@@ -155,6 +169,11 @@ impl Connection {
             left_edits: Vec::new(),
             writing_layer: WritingLayer::default(),
             roll: palmlive::LiveRoll::default(),
+            motion_saver: false,
+            practice: false,
+            teaching: false,
+            drag_teaching: false,
+            last_palm_query: std::cell::Cell::new(f64::NEG_INFINITY),
         })
     }
 
@@ -191,8 +210,15 @@ impl Connection {
         if let Some(hand) = self.pending_hand.take() {
             outgoing.extend(self.session.set_handedness(hand, now).map_err(|e| e.to_string())?);
         }
+        // BandDroid: the battery saver. Motion off while the controls are off and nothing open
+        // needs it (typing, practice, teaching, a calibration screen); gestures keep coming.
+        let saving = self.saver_wanted(now);
+        if self.session.streams_enabled() {
+            outgoing.extend(self.session.set_motion_saver(saving).map_err(|e| e.to_string())?);
+        }
+        let saving = saving && self.session.motion_saver();
         if self.session.streams_enabled() && now >= self.next_battery {
-            self.next_battery = now + BATTERY_EVERY;
+            self.next_battery = now + if saving { SAVER_BATTERY_EVERY } else { BATTERY_EVERY };
             outgoing.extend(
                 self.session
                     .query_battery_status(now)
@@ -200,8 +226,8 @@ impl Connection {
             );
         }
         if self.session.streams_enabled()
-            && now - self.last_read >= QUIET_QUERY
-            && now - self.last_query >= QUIET_QUERY
+            && now - self.last_read >= if saving { SAVER_QUIET_QUERY } else { QUIET_QUERY }
+            && now - self.last_query >= if saving { SAVER_QUIET_QUERY } else { QUIET_QUERY }
         {
             self.last_query = now;
             outgoing.extend(
@@ -213,6 +239,27 @@ impl Connection {
         outgoing.extend(self.field_ended_bytes());
         outgoing.extend(self.pump_haptics(now)?);
         Ok(outgoing)
+    }
+
+    /// BandDroid: the battery saver switch. It acts on the next `tick`.
+    pub fn set_motion_saver(&mut self, on: bool) {
+        self.motion_saver = on;
+    }
+
+    /// BandDroid: motion is off right now to save the band's battery.
+    pub fn motion_saving(&self) -> bool {
+        self.session.motion_saver()
+    }
+
+    fn saver_wanted(&self, now: f64) -> bool {
+        self.motion_saver
+            && self.controls.status().paused
+            && self.field.is_none()
+            && !self.controls.drawing()
+            && !self.practice
+            && !self.teaching
+            && !self.drag_teaching
+            && now - self.last_palm_query.get() > PALM_SCREEN_HOLD
     }
 
     /// Restore the global feedback preference and seed the band's active controls pattern.
@@ -426,6 +473,7 @@ impl Connection {
 
     /// Practice: gestures and what they'd run come as `@gesture` / `@practiced`, nothing runs.
     pub fn set_practice(&mut self, practice: bool) {
+        self.practice = practice;
         self.controls.set_practice(practice);
     }
 
@@ -450,12 +498,14 @@ impl Connection {
 
     /// Teaching drawings: sessions report their strokes (`@draw-finished`) and match nothing.
     pub fn set_teaching(&mut self, on: bool) {
+        self.teaching = on;
         self.controls.set_teaching(on);
     }
 
     /// Teaching drags: every pinch that moves reports `@drag-sample`; nothing acts. Turning it
     /// on cancels an open draw session.
     pub fn set_drag_teaching(&mut self, on: bool) -> Result<(), String> {
+        self.drag_teaching = on;
         let outputs = self.controls.set_drag_teaching(on);
         self.take(outputs, None).map(drop)
     }
@@ -464,6 +514,7 @@ impl Connection {
     /// now: both null without a fresh orientation; the palm as band-core reads it
     /// (`Controls::palm`: down for an uncalibrated left wrist).
     pub fn palm_now(&self, now: f64) -> String {
+        self.last_palm_query.set(now);
         let roll = self.roll.fresh(now);
         serde_json::json!({"roll": roll, "palm": roll.map(|_| self.controls.palm(now).key())}).to_string()
     }
@@ -835,6 +886,7 @@ impl Connection {
                 .map(|item| serde_json::json!({"name": item.name, "size": item.size, "sent": item.sent, "stage": item.stage}))
                 .collect(),
             drawing: self.controls.drawing(),
+            motion_saving: self.session.motion_saver(),
             status: &status,
         })
         .expect("status serializes")

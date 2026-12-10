@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BandDroid: the header and widget mark, Band Buddy on its rounded tile. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp" android:height="36dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF0E1A14" android:pathData="M30,0h48a30,30 0,0 1,30 30v48a30,30 0,0 1,-30 30h-48a30,30 0,0 1,-30 -30v-48a30,30 0,0 1,30 -30z" />
+        <path android:strokeColor="#FF7CF2A8" android:strokeWidth="9"
+            android:pathData="M32,58a22,22 0,1 0,44 0a22,22 0,1 0,-44 0" />
+        <path android:fillColor="#FF7CF2A8" android:fillType="evenOdd"
+            android:pathData="M47,27h14a9,9 0,0 1,0 18h-14a9,9 0,0 1,0 -18zM45.2,36a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0zM57.2,36a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0z" />
+        <path android:strokeColor="#FF7CF2A8" android:strokeWidth="3" android:strokeLineCap="round" android:strokeAlpha="0.7"
+            android:pathData="M24,52q-4,6 0,12M84,52q4,6 0,12" />
+</vector>

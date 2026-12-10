@@ -141,6 +141,12 @@ class BandService : Service() {
     /** Whether every band's controls are off (none kept: as stored). */
     fun allPaused() = all().all { it.prefs.paused }
 
+    /** BandDroid: the battery saver, for every band. */
+    fun setMotionSaver(on: Boolean) {
+        Prefs(this).motionSaver = on
+        all().forEach { it.link.setMotionSaver(on) }
+    }
+
     fun setBandVibration(enabled: Boolean) {
         Prefs(this).bandVibration = enabled
         all().forEach { it.link.setBandVibration(enabled) }
@@ -343,6 +349,8 @@ class BandService : Service() {
         override fun onPhase(phase: Phase, band: String?) = main.post {
             // A disconnect ends an open draw session without a word from band-core: close the pad.
             if (phase != Phase.CONNECTED) pad.cancelled()
+            // BandDroid: time away isn't counted in the battery log.
+            if (phase != Phase.CONNECTED) BatteryLog.gone(this@BandService, slot)
             state.update {
                 val back = phase == Phase.CONNECTED && install?.stage == "restarting"
                 copy(phase = phase, band = band ?: this.band, install = if (back) install?.copy(stage = "checking") else install)
@@ -362,6 +370,17 @@ class BandService : Service() {
             if (paused != prefs.paused) prefs.paused = paused
             if (paused != state.value.paused) pausedChanged(paused)
             val before = state.value
+            // BandDroid: the battery log (levels and what the band was doing in between).
+            BatteryLog.record(
+                this@BandService, slot,
+                if (status.isNull("battery")) null else status.getInt("battery"),
+                status.optBoolean("charging"),
+                when {
+                    !paused -> BatteryLog.Mode.ON
+                    status.optBoolean("motion_saving") -> BatteryLog.Mode.SAVER
+                    else -> BatteryLog.Mode.OFF
+                },
+            )
             state.update {
                 copy(
                     paused = paused,
