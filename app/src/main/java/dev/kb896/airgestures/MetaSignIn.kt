@@ -44,6 +44,7 @@ class MetaSignIn : Activity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        Cb.screenDark = Cb.isNight(resources.configuration)
         super.onCreate(savedInstanceState)
         window.decorView.setBackgroundColor(Cb.PAGE)
         window.insetsController?.setSystemBarsAppearance(

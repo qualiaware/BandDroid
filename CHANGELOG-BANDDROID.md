@@ -2,7 +2,17 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
-## 0.1.0 (unreleased)
+## 0.2.0 (unreleased)
+
+- Buzzes (Setup › Buzzes): what the band plays per app (One buzz, Two buzzes, Three quick,
+  Long, Heartbeat, Soft tap, Ring, your own, Off, or Same as phone) and while a call rings
+  (repeated until it's answered or stops, 90 s at most). Same as phone is the default.
+- Your own buzzes: tap the rhythm on a pad, set the strength, try it on the band, save.
+- A sun/moon switch top right on Home: light or dark for BandDroid alone; hold it to follow
+  the phone again.
+- Band colour (Setup): the band on Home in black or sand.
+
+## 0.1.0
 
 - BandDroid: forked from Air Gestures 0.9.31 (`2bc05c3`), with its own app ID
   (`cc.qualia.banddroid`) so it installs beside Air Gestures.

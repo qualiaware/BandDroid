@@ -26,9 +26,27 @@ import android.widget.TextView
 object Cb {
     // tokens/colors.css. BandDroid: each tone has a dark-mode twin, picked by the phone's
     // dark theme setting (read live, so a screen opened after the switch follows it).
+    // Screens set [screenDark] from their own configuration, which includes BandDroid's own
+    // light/dark choice (the sun/moon switch); elsewhere it's the phone's setting.
+    @Volatile var screenDark: Boolean? = null
     val dark: Boolean
-        get() = (android.content.res.Resources.getSystem().configuration.uiMode and
-            android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        get() = screenDark ?: isNight(android.content.res.Resources.getSystem().configuration)
+
+    fun isNight(config: android.content.res.Configuration) =
+        (config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    /**
+     * BandDroid: the sun/moon switch. Flips this app between light and dark, whatever the phone
+     * uses; [followSystem] goes back to the phone's setting. Android keeps the choice and
+     * recreates the open screens.
+     */
+    fun setNight(context: Context, night: Boolean) =
+        context.getSystemService(android.app.UiModeManager::class.java).setApplicationNightMode(
+            if (night) android.app.UiModeManager.MODE_NIGHT_YES else android.app.UiModeManager.MODE_NIGHT_NO,
+        )
+
+    fun followSystem(context: Context) =
+        context.getSystemService(android.app.UiModeManager::class.java).setApplicationNightMode(android.app.UiModeManager.MODE_NIGHT_AUTO)
 
     val INK_900 get() = if (dark) 0xFFEDEDF0.toInt() else 0xFF111214.toInt()
     val INK_800 get() = if (dark) 0xFFDCDDE1.toInt() else 0xFF1E1F21.toInt()

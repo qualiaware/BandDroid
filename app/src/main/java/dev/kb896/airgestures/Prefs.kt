@@ -43,6 +43,11 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
         get() = prefs.getBoolean("band.vibration", true)
         set(value) = prefs.edit().putBoolean("band.vibration", value).apply()
 
+    /** BandDroid: the band's colour for the picture on Home, "black" or "sand" (the band doesn't say). */
+    var bandColor: String
+        get() = prefs.getString("banddroid.band_color", "black") ?: "black"
+        set(value) = prefs.edit().putString("banddroid.band_color", value).apply()
+
     /** BandDroid: the band stops sending motion while the controls are off (default on). */
     var motionSaver: Boolean
         get() = prefs.getBoolean("banddroid.motion_saver", true)

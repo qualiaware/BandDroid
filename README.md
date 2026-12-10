@@ -30,8 +30,11 @@ Planned, in rough order:
       coming, so the on/off gesture still works. Setup shows the band's drain per hour with the
       controls on, off with the saver, and off without it
 - [x] **App icons**: Nebula Buddy (default) or Band Buddy, picked in Setup
-- [ ] **Haptics per notification**: a buzz pattern for each app, continuous for calls, or the
-      phone's own vibration pattern
+- [x] **Buzzes**: a buzz for each app (built-in patterns, ones you tap out yourself, Off, or
+      Same as phone: the vibration the app's notification asks the phone for), and a call buzz
+      that repeats until you answer
+- [x] **Light/dark switch** in the top right of Home (hold it to follow the phone again), and
+      the band on Home in black or sand
 - [ ] **Haptic time**: a gesture buzzes out the time (hours, then tens of minutes)
 - [ ] **Air mouse**: a gesture turns on a cursor moved by your forearm, pinch to click.
       Ported from [Band Lab](https://github.com/qualiaware/BandLab)

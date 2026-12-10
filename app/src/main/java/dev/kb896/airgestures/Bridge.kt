@@ -29,6 +29,10 @@ object Bridge {
     @JvmStatic external fun status(handle: Long): String
     @JvmStatic external fun setPaused(handle: Long, paused: Boolean, now: Double)
     @JvmStatic external fun setBandVibration(handle: Long, enabled: Boolean): ByteArray
+    /** BandDroid: play a buzz pattern (`ms:strength:gap,…`); [force] drops queued buzzes first. */
+    @JvmStatic external fun playPattern(handle: Long, pattern: String, force: Boolean): ByteArray
+    /** BandDroid: drop queued pattern pulses (a call answered). */
+    @JvmStatic external fun stopPattern(handle: Long)
     /** BandDroid: the battery saver switch (acts on the next tick). */
     @JvmStatic external fun setMotionSaver(handle: Long, on: Boolean)
     @JvmStatic external fun controlsHaptics(handle: Long, paused: Boolean): ByteArray

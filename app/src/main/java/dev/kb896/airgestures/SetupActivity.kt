@@ -87,13 +87,17 @@ class SetupActivity : Screen() {
         val notifications = Prefs(this).notificationVibration
         bandVibration.addView(settingRow(
             "Notification vibration",
-            "One short buzz for new phone notifications; needs notification access",
+            "Buzz the band for new phone notifications; needs notification access. Patterns per app below",
             onOff(notifications) { on ->
                 Prefs(this).notificationVibration = on
                 renderBandVibration()
                 render()
             },
         ))
+        // BandDroid: Buzzes, the patterns per app and for calls.
+        bandVibration.addView(navRow(R.drawable.ic_activity, "Buzzes", detail = Buzz.label(this, Buzz.defaultChoice(this))) {
+            open<BuzzesActivity>()
+        })
         // BandDroid: the app icon.
         val current = AppIcons.current(this)
         bandVibration.addView(column(gap = 10f).apply {
@@ -124,6 +128,25 @@ class SetupActivity : Screen() {
                 text = "Your launcher may take a few seconds to show the new icon."
             })
         })
+        // BandDroid: the band's colour, for the picture on Home.
+        val color = Prefs(this).bandColor
+        bandVibration.addView(settingRow(
+            "Band colour",
+            "For the band on Home. The band doesn't say which it is",
+            row(gap = 8f).apply {
+                for ((key, label) in listOf("black" to "Black", "sand" to "Sand")) {
+                    val (view, shape) = pill(label) {
+                        Prefs(context).bandColor = key
+                        renderBandVibration()
+                    }
+                    if (key == color) {
+                        shape.pressed = 1f
+                        view.setTypeface(Cb.font(context, R.font.geist_semibold))
+                    }
+                    addView(view)
+                }
+            },
+        ))
         // BandDroid: the battery saver and the log to judge it by.
         bandVibration.addView(settingRow(
             "Battery saver",

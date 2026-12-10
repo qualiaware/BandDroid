@@ -165,6 +165,45 @@ class BandService : Service() {
         if (band.prefs.bandVibration && band.connected) band.link.stepDetent()
     }
 
+    /** BandDroid: a notification from [app]: its buzz (see [Buzz.forNotification]), on every band that takes them. */
+    fun notificationBuzz(app: String, channel: android.app.NotificationChannel?) = main.post {
+        Buzz.noteSeen(this, app)
+        val pattern = Buzz.forNotification(this, app, channel) ?: return@post
+        for (band in all()) {
+            if (band.prefs.bandVibration && band.prefs.notificationVibration && band.connected && !band.state.value.otaBusy) {
+                band.link.playPattern(pattern.wire(), force = false)
+            }
+        }
+    }
+
+    /** BandDroid: try a pattern now (the Buzzes screens), whatever the notification switch says. */
+    fun previewBuzz(pattern: Buzz.Pattern): Boolean {
+        val bands = all().filter { it.prefs.bandVibration && it.connected && !it.state.value.otaBusy }
+        bands.forEach { it.link.playPattern(pattern.wire(), force = true) }
+        return bands.isNotEmpty()
+    }
+
+    private var ringStarted = 0L
+    private val ringAgain = object : Runnable {
+        override fun run() {
+            val pattern = Buzz.pattern(this@BandService, Buzz.callChoice(this@BandService))
+            if (pattern == null || !CallWatch.ringing || System.currentTimeMillis() - ringStarted > 90_000) return
+            for (band in all()) if (band.prefs.bandVibration && band.connected && !band.state.value.otaBusy) band.link.playPattern(pattern.wire(), force = true)
+            main.postDelayed(this, pattern.lengthMs + 900L)
+        }
+    }
+
+    /** BandDroid: the phone started or stopped ringing: the call buzz repeats until it stops (90 s at most). */
+    fun ringing(on: Boolean) = main.post {
+        main.removeCallbacks(ringAgain)
+        if (on) {
+            ringStarted = System.currentTimeMillis()
+            ringAgain.run()
+        } else {
+            all().forEach { it.link.stopPattern() }
+        }
+    }
+
     fun notificationHaptics() = main.post {
         for (band in all()) {
             if (band.prefs.bandVibration && band.prefs.notificationVibration && band.connected && !band.state.value.otaBusy) {

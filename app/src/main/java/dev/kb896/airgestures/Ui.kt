@@ -33,6 +33,12 @@ private const val LIGHT_BARS =
  * confirmations).
  */
 abstract class Screen : Activity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        // BandDroid: this screen's light or dark, before anything is built with the palette.
+        Cb.screenDark = Cb.isNight(resources.configuration)
+        super.onCreate(savedInstanceState)
+    }
+
     fun dp(value: Float) = Cb.dp(this, value)
     fun dpi(value: Float) = dp(value).toInt()
 

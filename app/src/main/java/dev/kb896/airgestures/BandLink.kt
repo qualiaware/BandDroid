@@ -106,6 +106,9 @@ class BandLink(
     fun profileHaptics(previous: Boolean = false) = synchronized(lock) { enqueueHaptics(HapticCommand.Profile(previous)) }
     fun stepDetent() = synchronized(lock) { enqueueHaptics(HapticCommand.StepDetent(now())) }
     fun notificationHaptics() = synchronized(lock) { enqueueHaptics(HapticCommand.Notification(now())) }
+    /** BandDroid: a buzz pattern (see [Buzz.Pattern.wire]); [force] for previews and ringing calls. */
+    fun playPattern(pattern: String, force: Boolean) = synchronized(lock) { enqueueHaptics(HapticCommand.Pattern(pattern, force, now())) }
+    fun stopPattern() = synchronized(lock) { enqueueHaptics(HapticCommand.StopPattern) }
 
     private val hapticCommands = java.util.ArrayDeque<HapticCommand>()
 
@@ -113,6 +116,7 @@ class BandLink(
         if (handle == 0L) return
         if (command is HapticCommand.StepDetent && hapticCommands.any { it is HapticCommand.StepDetent }) return
         if (command is HapticCommand.Notification && hapticCommands.any { it is HapticCommand.Notification }) return
+        if (command is HapticCommand.Pattern && !command.force && hapticCommands.any { it is HapticCommand.Pattern }) return
         hapticCommands.addLast(command)
     }
 
@@ -513,6 +517,8 @@ class BandLink(
                 is HapticCommand.Profile -> Bridge.profileHaptics(handle, command.previous)
                 is HapticCommand.StepDetent -> if (now() - command.at <= 0.2) Bridge.stepDetent(handle) else byteArrayOf()
                 is HapticCommand.Notification -> if (now() - command.at <= 1.0) Bridge.notificationHaptics(handle) else byteArrayOf()
+                is HapticCommand.Pattern -> if (now() - command.at <= 2.0) Bridge.playPattern(handle, command.pattern, command.force) else byteArrayOf()
+                HapticCommand.StopPattern -> { Bridge.stopPattern(handle); byteArrayOf() }
             }
             output.write(bytes)
         }
@@ -526,6 +532,8 @@ class BandLink(
         data class Profile(val previous: Boolean) : HapticCommand
         data class StepDetent(val at: Double) : HapticCommand
         data class Notification(val at: Double) : HapticCommand
+        data class Pattern(val pattern: String, val force: Boolean, val at: Double) : HapticCommand
+        data object StopPattern : HapticCommand
     }
 
     /** Call with `lock` held. */

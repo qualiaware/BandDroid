@@ -25,9 +25,16 @@ class CallWatch(private val context: Context, private val changed: () -> Unit) :
         if (watching) context.getSystemService(TelephonyManager::class.java).unregisterTelephonyCallback(this)
         watching = false
         inCall = false
+        ringing = false
     }
 
     override fun onCallStateChanged(state: Int) {
+        // BandDroid: ringing has its own buzz, repeated until it's answered or stops.
+        val ringingNow = state == TelephonyManager.CALL_STATE_RINGING
+        if (ringingNow != ringing) {
+            ringing = ringingNow
+            BandService.instance?.ringing(ringingNow)
+        }
         val now = state != TelephonyManager.CALL_STATE_IDLE
         if (now == inCall) return
         inCall = now
@@ -35,6 +42,11 @@ class CallWatch(private val context: Context, private val changed: () -> Unit) :
     }
 
     companion object {
+        /** BandDroid: ringing right now (not yet answered). */
+        @Volatile
+        var ringing = false
+            private set
+
         /** Ringing or off-hook; read by [Prefs.mapping]. */
         @Volatile
         var inCall = false

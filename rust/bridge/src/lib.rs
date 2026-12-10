@@ -343,10 +343,50 @@ impl Connection {
     }
 
     fn push_vibration(&mut self, duration_ms: u64, wait_after: f64, priority: HapticPriority) {
+        self.push_vibration_at(duration_ms, 255, wait_after, priority);
+    }
+
+    fn push_vibration_at(&mut self, duration_ms: u64, amplitude: u8, wait_after: f64, priority: HapticPriority) {
         self.haptics_queue.push_back(HapticStep {
-            command: HapticsCommand::Vibrate { duration_ms, amplitude: 255 },
+            command: HapticsCommand::Vibrate { duration_ms, amplitude: amplitude.into() },
             wait_after, duration_ms, priority,
         });
+    }
+
+    /// BandDroid: play a buzz pattern (a notification's, a call's, or a preview): pulses as
+    /// `ms:strength:gap_ms` separated by commas, strength 1–255. Like a notification buzz, it
+    /// waits its turn: nothing is queued over haptics already playing, except that `force`
+    /// (a preview, a ringing call) first drops other queued notification buzzes. With the
+    /// controls off, the band's own feedback goes on around it (off mutes every buzz).
+    pub fn play_pattern(&mut self, pattern: &str, force: bool) -> Result<Vec<u8>, String> {
+        let now = self.last_clock;
+        if !self.band_vibration || !self.live || !self.session.haptics_ready() { return Ok(Vec::new()); }
+        let pulses = parse_pattern(pattern)?;
+        if pulses.is_empty() { return Ok(Vec::new()); }
+        if force {
+            self.haptics_queue.retain(|step| !matches!(step.priority, HapticPriority::Notification));
+        } else if self.haptics_flight.is_some() || !self.haptics_queue.is_empty() || now - self.last_notification < 1.0 {
+            return Ok(Vec::new());
+        }
+        self.last_notification = now;
+        let paused = self.controls.status().paused;
+        if paused { self.push_pattern(1); }
+        for (ms, strength, gap_ms) in pulses {
+            self.push_vibration_at(ms, strength, gap_ms as f64 / 1000.0, HapticPriority::Notification);
+        }
+        if paused { self.push_pattern(2); }
+        self.pump_haptics(now)
+    }
+
+    /// BandDroid: drop queued pattern pulses (a call answered); the one playing finishes.
+    pub fn stop_pattern(&mut self) {
+        let paused = self.controls.status().paused;
+        let had = self.haptics_queue.iter().any(|step| matches!(step.priority, HapticPriority::Notification));
+        self.haptics_queue.retain(|step| !matches!(step.priority, HapticPriority::Notification));
+        // The trailing "feedback off" may have gone with them: put it back.
+        if had && paused && !self.haptics_queue.iter().any(|step| matches!(step.command, HapticsCommand::Perform { pattern_id: 2 })) {
+            self.push_pattern(2);
+        }
     }
 
     fn replace_haptics_state(&mut self) { self.haptics_queue.clear(); }
@@ -1216,5 +1256,43 @@ struct WritingLayer {
 impl Default for WritingLayer {
     fn default() -> Self {
         Self { takes: Gesture::ALL.to_vec(), pen: vec![Gesture::IndexDouble], dials: false, two_dots: false, three_dots: false }
+    }
+}
+
+/// BandDroid: `ms:strength:gap_ms,…` → pulses, clamped to what the band plays well: 20–2000 ms
+/// each, strength 1–255, gaps up to 3 s, at most 16 pulses and 8 s in all.
+fn parse_pattern(pattern: &str) -> Result<Vec<(u64, u8, u64)>, String> {
+    let mut pulses = Vec::new();
+    let mut total = 0u64;
+    for part in pattern.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let fields: Vec<&str> = part.split(':').collect();
+        if fields.len() != 3 { return Err(format!("bad pulse {part:?}: want ms:strength:gap")); }
+        let number = |s: &str| s.parse::<u64>().map_err(|_| format!("bad number {s:?} in {part:?}"));
+        let ms = number(fields[0])?.clamp(20, 2000);
+        let strength = number(fields[1])?.clamp(1, 255) as u8;
+        let gap = number(fields[2])?.min(3000);
+        if pulses.len() == 16 || total + ms > 8000 { break; }
+        total += ms + gap;
+        pulses.push((ms, strength, gap));
+    }
+    Ok(pulses)
+}
+
+#[cfg(test)]
+mod banddroid_pattern_tests {
+    use super::parse_pattern;
+
+    #[test]
+    fn parses_and_clamps() {
+        assert_eq!(parse_pattern("80:255:120, 80:255:0").unwrap(), vec![(80, 255, 120), (80, 255, 0)]);
+        assert_eq!(parse_pattern("5:999:9999").unwrap(), vec![(20, 255, 3000)]);
+        assert!(parse_pattern("80:255").is_err());
+        assert_eq!(parse_pattern("").unwrap(), vec![]);
+    }
+
+    #[test]
+    fn caps_length() {
+        let long = vec!["2000:200:0"; 10].join(",");
+        assert_eq!(parse_pattern(&long).unwrap().len(), 4);
     }
 }

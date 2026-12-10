@@ -35,7 +35,11 @@ class MediaAccess : NotificationListenerService() {
             category = note.category,
         )
         val onlyOnce = note.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0
-        if (buzz.posted(sbn.key, alertTime(sbn), eligible, onlyOnce)) BandService.instance?.notificationHaptics()
+        // BandDroid: each app's own buzz. A ringing call has its own, repeated (when calls are watched).
+        val callRings = note.category == Notification.CATEGORY_CALL && CallWatch.ringing
+        if (buzz.posted(sbn.key, alertTime(sbn), eligible && !callRings, onlyOnce)) {
+            BandService.instance?.notificationBuzz(sbn.packageName, ranking?.channel)
+        }
     }
 
     private fun alertTime(sbn: StatusBarNotification) = sbn.notification.`when`.takeIf { it > 0 } ?: sbn.postTime

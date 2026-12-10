@@ -181,16 +181,15 @@ class MainActivity : Screen() {
     private fun hero(): View? {
         val video = runCatching { assets.openFd("meta-band.mp4") }.getOrNull() ?: return null
         val texture = TextureView(this).apply {
-            // BandDroid: in dark mode the grey video is turned negative and darkened, so its
-            // light background becomes the dark page and the band shows light on it.
-            if (Cb.dark) {
-                val k = -0.786f
-                val o = 0.85f * 255
+            // BandDroid: the grey video recoloured for the page and the band's colour. Each colour
+            // channel is a + b·grey, set so the video's background lands on the page tone and the
+            // black band on the band's colour (light on the dark page).
+            heroTint(Cb.dark, Prefs(context).bandColor == "sand")?.let { (a, b) ->
                 setLayerPaint(android.graphics.Paint().apply {
                     colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
-                        k, 0f, 0f, 0f, o,
-                        0f, k, 0f, 0f, o,
-                        0f, 0f, k, 0f, o,
+                        b[0], 0f, 0f, 0f, a[0] * 255,
+                        b[1], 0f, 0f, 0f, a[1] * 255,
+                        b[2], 0f, 0f, 0f, a[2] * 255,
                         0f, 0f, 0f, 1f, 0f,
                     ))
                 })
@@ -250,6 +249,23 @@ class MainActivity : Screen() {
             addView(Cb.text(context, 28f, R.font.geist_bold, Cb.INK_900, -.03f).apply { text = mark }, weighted())
             chip = FrameLayout(context)
             addView(chip)
+            // BandDroid: the light/dark switch, small, top right. Tap flips it; hold to follow the phone.
+            addView(android.widget.ImageButton(context).apply {
+                val night = Cb.dark
+                setImageResource(if (night) R.drawable.ic_sun else R.drawable.ic_moon)
+                imageTintList = android.content.res.ColorStateList.valueOf(Cb.INK_500)
+                background = null
+                contentDescription = if (night) "Light mode" else "Dark mode"
+                layoutParams = LinearLayout.LayoutParams(dpi(44f), dpi(44f))
+                setPadding(dpi(12f), dpi(12f), dpi(12f), dpi(12f))
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                setOnClickListener { Cb.setNight(context, !night) }
+                setOnLongClickListener {
+                    Cb.followSystem(context)
+                    android.widget.Toast.makeText(context, "Following the phone's light or dark", android.widget.Toast.LENGTH_SHORT).show()
+                    true
+                }
+            })
         })
         subtitle = Cb.text(context, 14f, color = Cb.INK_500)
         addView(subtitle)
@@ -557,5 +573,23 @@ class MainActivity : Screen() {
         renderNav()
     }
 
+}
+
+/**
+ * BandDroid: the hero video's tint as (a, b) per channel, out = a + b·grey (0…1), or null to show
+ * it as shot. Solved so grey 0.945 (the video's background) becomes the page and grey 0.08 (the
+ * black band) becomes the band's colour.
+ */
+private fun heroTint(dark: Boolean, sand: Boolean): Pair<FloatArray, FloatArray>? {
+    val page = if (dark) floatArrayOf(.106f, .110f, .122f) else floatArrayOf(.945f, .945f, .953f)
+    val band = when {
+        sand && dark -> floatArrayOf(.80f, .71f, .58f)
+        sand -> floatArrayOf(.72f, .62f, .48f)
+        dark -> floatArrayOf(.85f, .85f, .86f)
+        else -> return null
+    }
+    val b = FloatArray(3) { (page[it] - band[it]) / (.945f - .08f) }
+    val a = FloatArray(3) { band[it] - b[it] * .08f }
+    return a to b
 }
 

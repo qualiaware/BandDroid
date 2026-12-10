@@ -197,6 +197,29 @@ pub extern "system" fn Java_dev_kb896_airgestures_Bridge_notificationHaptics<'lo
     bytes_out(&mut env, unsafe { connection(handle) }.notification_haptics())
 }
 
+/// BandDroid: play a buzz pattern (`ms:strength:gap_ms,…`); `force` drops queued buzzes first.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_playPattern<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    pattern: JString<'local>,
+    force: jboolean,
+) -> jbyteArray {
+    let result = get_string(&mut env, &pattern).and_then(|p| unsafe { connection(handle) }.play_pattern(&p, force != 0));
+    bytes_out(&mut env, result)
+}
+
+/// BandDroid: drop queued pattern pulses.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_stopPattern<'local>(
+    _env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) {
+    unsafe { connection(handle) }.stop_pattern();
+}
+
 /// New profiles, hand and call layer as JSON (see `profiles::parse`); bad JSON throws.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kb896_airgestures_Bridge_setProfiles<'local>(
