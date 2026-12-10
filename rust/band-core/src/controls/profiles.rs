@@ -34,10 +34,12 @@ pub enum Gesture {
     MiddleDragAway,
     MiddleDragUp,
     MiddleDragDown,
+    /// BandDroid: the thumb double tap (Meta's Meta AI gesture).
+    ThumbDouble,
 }
 
 impl Gesture {
-    pub const ALL: [Gesture; 24] = [
+    pub const ALL: [Gesture; 25] = [
         Gesture::SwipeLeft,
         Gesture::SwipeRight,
         Gesture::SwipeUp,
@@ -62,6 +64,7 @@ impl Gesture {
         Gesture::MiddleDragAway,
         Gesture::MiddleDragUp,
         Gesture::MiddleDragDown,
+        Gesture::ThumbDouble,
     ];
 
     /// The name in config files and stored profiles (`index_double`).
@@ -91,6 +94,7 @@ impl Gesture {
             Gesture::MiddleDragAway => "middle_drag_away",
             Gesture::MiddleDragUp => "middle_drag_up",
             Gesture::MiddleDragDown => "middle_drag_down",
+            Gesture::ThumbDouble => "thumb_double",
         }
     }
 
@@ -121,6 +125,7 @@ impl Gesture {
             Gesture::MiddleDragAway => "middle drag away",
             Gesture::MiddleDragUp => "middle drag up",
             Gesture::MiddleDragDown => "middle drag down",
+            Gesture::ThumbDouble => "thumb double tap",
         }
     }
 
@@ -149,6 +154,7 @@ impl Gesture {
             Recognized::Tap(Tap::MiddleTap) => Gesture::MiddleTap,
             Recognized::Tap(Tap::MiddleDoubleTap) => Gesture::MiddleDouble,
             Recognized::Tap(Tap::MiddleHold) => Gesture::MiddleHold,
+            Recognized::Tap(Tap::ThumbDoubleTap) => Gesture::ThumbDouble,
         }
     }
 

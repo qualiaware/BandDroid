@@ -149,6 +149,16 @@ class BandService : Service() {
     /** Whether every band's controls are off (none kept: as stored). */
     fun allPaused() = all().all { it.prefs.paused }
 
+    /** BandDroid: the air mouse on every band, and the pointer's movement from all of them. */
+    fun setMouse(on: Boolean) = all().forEach { it.link.setMouse(on) }
+    fun takePointer(): Pair<Double, Double> {
+        var x = 0.0
+        var y = 0.0
+        for (band in all()) band.link.takePointer()?.let { x += it[0]; y += it[1] }
+        return x to y
+    }
+    fun mouseTick() = all().firstOrNull { it.connected && it.prefs.bandVibration }?.link?.playPattern("30:170:0", force = false)
+
     /** BandDroid: the battery saver, for every band. */
     fun setMotionSaver(on: Boolean) {
         Prefs(this).motionSaver = on
@@ -319,7 +329,7 @@ class BandService : Service() {
     private val lockWatch = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val locked = when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> true
+                Intent.ACTION_SCREEN_OFF -> true.also { Mouse.stop() }
                 Intent.ACTION_USER_PRESENT -> false
                 else -> context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
             }
@@ -390,6 +400,7 @@ class BandService : Service() {
 
         /** The band turned the controls on or off (a gesture with Controls on/off). */
         private fun toggled(on: Boolean) {
+            if (!on) Mouse.stop() // BandDroid: no clicks while the controls are off
             prefs.paused = !on
             link.controlsHaptics(paused = !on)
             pausedChanged(!on)
@@ -503,6 +514,8 @@ class BandService : Service() {
         override fun onActions(actions: List<String>) = main.post {
             // The palm the next action was made in (`@palm`, just before it).
             var palm: String? = null
+            // BandDroid: while the mouse is on, gestures are clicks and scrolls; not the one that switches it.
+            val mouseSwitch = "mouse.toggle" in actions
             for (line in actions) {
                 if (!line.startsWith("@")) {
                     // In a lesson nothing runs (the bridge sends `@practiced` instead).
@@ -523,7 +536,7 @@ class BandService : Service() {
                         profile = { Bands.profiles(this@BandService, slot).profiles.getOrNull(it)?.name },
                     )?.let(::onLog)
                     "palm" -> palm = Palm.of(rest)?.key
-                    "gesture" -> practice?.gesture(rest)
+                    "gesture" -> if (Mouse.on && !mouseSwitch && practice == null) Mouse.gesture(this@BandService, rest) else practice?.gesture(rest)
                     "practiced" -> practice?.action(rest)
                     "field-gesture" -> field?.gesture(rest)
                     "field" -> if (rest == "off") field?.ended()

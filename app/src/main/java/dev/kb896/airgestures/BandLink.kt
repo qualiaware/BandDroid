@@ -98,6 +98,9 @@ class BandLink(
         publishStatus()
     }
 
+    /** BandDroid: the air mouse. */
+    fun setMouse(on: Boolean) = synchronized(lock) { if (handle != 0L) Bridge.setMouse(handle, on) }
+    fun takePointer(): DoubleArray? = synchronized(lock) { if (handle != 0L) Bridge.takePointer(handle) else null }
     /** BandDroid: the battery saver switch. */
     fun setMotionSaver(on: Boolean) = synchronized(lock) { if (handle != 0L) Bridge.setMotionSaver(handle, on) }
     fun setBandVibration(enabled: Boolean) = synchronized(lock) { enqueueHaptics(HapticCommand.BandVibration(enabled)) }
@@ -414,6 +417,7 @@ class BandLink(
                 handle = Bridge.open(key.readBytes(), guess, prefs.paused, prefs.profilesJson())
                 Bridge.setBandVibration(handle, prefs.bandVibration)
                 Bridge.setMotionSaver(handle, prefs.motionSaver)
+                Bridge.setMouse(handle, Mouse.on)
                 Bridge.setForeground(handle, Profiles.foreground ?: "")
                 Bridge.setInCall(handle, CallWatch.inCall)
                 Bridge.setPractice(handle, practice)

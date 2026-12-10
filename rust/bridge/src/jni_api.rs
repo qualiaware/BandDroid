@@ -210,6 +210,34 @@ pub extern "system" fn Java_dev_kb896_airgestures_Bridge_playPattern<'local>(
     bytes_out(&mut env, result)
 }
 
+/// BandDroid: the air mouse on or off.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_setMouse<'local>(
+    _env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    on: jboolean,
+) {
+    unsafe { connection(handle) }.set_mouse(on != 0);
+}
+
+/// BandDroid: the pointer's movement since the last call: [right, up] in degrees.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_takePointer<'local>(
+    env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jni::sys::jdoubleArray {
+    let (x, y) = unsafe { connection(handle) }.take_pointer();
+    match env.new_double_array(2) {
+        Ok(array) => {
+            let _ = env.set_double_array_region(&array, 0, &[x, y]);
+            array.into_raw()
+        }
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
 /// BandDroid: drop queued pattern pulses.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kb896_airgestures_Bridge_stopPattern<'local>(

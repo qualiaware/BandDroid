@@ -25,6 +25,8 @@ enum class Action(val id: String, val label: String, val icon: Int) {
     FLASHLIGHT("torch.toggle", "Flashlight on or off", R.drawable.ic_flashlight),
     /** BandDroid: like double-tap to wake: the screen on, at the lock screen. */
     WAKE("screen.wake", "Wake the screen", R.drawable.ic_sun),
+    /** BandDroid: the air mouse on or off: forearm moves a cursor, index tap clicks. */
+    MOUSE("mouse.toggle", "Mouse on or off", R.drawable.ic_mouse_pointer_click),
     /** BandDroid: lock the phone (needs screen gestures on). */
     LOCK("screen.lock", "Lock the screen", R.drawable.ic_lock),
 
@@ -92,6 +94,8 @@ enum class Gesture(
     SWIPE_DOWN("swipe_down", "Swipe down", "Swipe down", Part.THUMB, Action.NEXT),
     SWIPE_LEFT("swipe_left", "Swipe left", "Swipe left", Part.THUMB),
     SWIPE_RIGHT("swipe_right", "Swipe right", "Swipe right", Part.THUMB),
+    /** BandDroid: the thumb double tap (Meta uses it for Meta AI). */
+    THUMB_DOUBLE("thumb_double", "Thumb double tap", "Double tap", Part.THUMB),
     INDEX_TAP("index_tap", "Index tap", "Tap", Part.INDEX, Action.PLAY_PAUSE),
     INDEX_DOUBLE("index_double", "Index double tap", "Double tap", Part.INDEX, Action.NONE, Action.ANSWER.id),
     INDEX_TRIPLE("index_triple", "Index triple tap", "Triple tap", Part.INDEX),

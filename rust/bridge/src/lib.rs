@@ -25,6 +25,7 @@ mod jni_api;
 pub mod meta;
 pub mod metaauth;
 mod palmlive;
+mod pointer;
 pub mod profiles;
 pub mod report;
 pub mod status;
@@ -92,6 +93,11 @@ pub struct Connection {
     teaching: bool,
     drag_teaching: bool,
     last_palm_query: std::cell::Cell<f64>,
+    /// BandDroid: the air mouse is on (see [`Self::set_mouse`]).
+    mouse: bool,
+    pointer: pointer::AirPointer,
+    /// Pointer movement not yet taken by the app, degrees (right, up).
+    mouse_pending: (f64, f64),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -174,6 +180,9 @@ impl Connection {
             teaching: false,
             drag_teaching: false,
             last_palm_query: std::cell::Cell::new(f64::NEG_INFINITY),
+            mouse: false,
+            pointer: pointer::AirPointer::default(),
+            mouse_pending: (0.0, 0.0),
         })
     }
 
@@ -241,6 +250,21 @@ impl Connection {
         Ok(outgoing)
     }
 
+    /// BandDroid: the air mouse on or off. While on, gestures don't run their actions (the app
+    /// makes them clicks), except the mouse switch itself and call actions.
+    pub fn set_mouse(&mut self, on: bool) {
+        if on != self.mouse {
+            self.pointer.reset();
+            self.mouse_pending = (0.0, 0.0);
+        }
+        self.mouse = on;
+    }
+
+    /// BandDroid: the pointer's movement since the last call, degrees (right, up).
+    pub fn take_pointer(&mut self) -> (f64, f64) {
+        std::mem::take(&mut self.mouse_pending)
+    }
+
     /// BandDroid: the battery saver switch. It acts on the next `tick`.
     pub fn set_motion_saver(&mut self, on: bool) {
         self.motion_saver = on;
@@ -259,6 +283,7 @@ impl Connection {
             && !self.practice
             && !self.teaching
             && !self.drag_teaching
+            && !self.mouse
             && now - self.last_palm_query.get() > PALM_SCREEN_HOLD
     }
 
@@ -959,6 +984,23 @@ impl Connection {
             }
             _ => {}
         }
+        // BandDroid: the air mouse follows the forearm; a pinch's press or release steadies it.
+        if self.mouse {
+            match event {
+                Event::Motion { timestamp_us, gyro } => self.pointer.gyro(*gyro, *timestamp_us as f64 / 1e6),
+                Event::Orientation(q) => {
+                    let left = self.controls.status().hand == Some(band_core::events::Hand::Left);
+                    if let Some(sample) = pointer::aim(*q, left) {
+                        self.pointer.orientation(sample, now);
+                        let (x, y) = self.pointer.take();
+                        self.mouse_pending.0 += x;
+                        self.mouse_pending.1 += y;
+                    }
+                }
+                Event::Gesture(_) => self.pointer.guard_click(),
+                _ => {}
+            }
+        }
         let outputs = self.controls.on_event(event, now);
         // The band said which wrist: that wrist's calibration and taught drags, the hand
         // state untouched (set_options would ask for the hand again).
@@ -988,6 +1030,9 @@ impl Connection {
         let mut palm = None;
         for output in outputs {
             match output {
+                // BandDroid: while the mouse is on, the app turns gestures into clicks and
+                // scrolls (`@gesture` lines); only the mouse switch and call actions still run.
+                Output::Run(action) if self.mouse && action != "mouse.toggle" && !action.starts_with("call.") => {}
                 Output::Run(action) => {
                     if calibrated && let Some(palm) = palm.or(self.controls.status().last_palm) {
                         self.actions.push(format!("@palm {}", palm.key()));

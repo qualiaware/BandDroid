@@ -87,6 +87,7 @@ class Actions(
                 return screen(action).also { if (it == null && fromBand && action.startsWith("screen.swipe")) stepDetent() }
             "torch.toggle" -> return torch()
             "screen.wake" -> return wake()
+            "mouse.toggle" -> return Mouse.toggle(context)
             "screen.lock" -> return (TouchService.instance ?: return "locking needs screen gestures on (Setup)")
                 .performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
                 .let { if (it) null else "the phone didn't lock" }

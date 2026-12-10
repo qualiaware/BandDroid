@@ -38,8 +38,9 @@ Planned, in rough order:
 - [x] **Phone locked profile**: gestures just for the lock screen, with Wake the screen and
       Lock the screen actions
 - [ ] **Haptic time**: a gesture buzzes out the time (hours, then tens of minutes)
-- [ ] **Air mouse**: a gesture turns on a cursor moved by your forearm, pinch to click.
-      Ported from [Band Lab](https://github.com/qualiaware/BandLab)
+- [x] **Air mouse**: a gesture turns on a cursor moved by your forearm; tap to click, swipe to
+      scroll. Ported from [Band Lab](https://github.com/qualiaware/BandLab)
+- [x] **Thumb double tap** as a gesture you can map
 
 Everything else is Air Gestures: profiles per app, screen taps and swipes, the dial, sequences,
 automation broadcasts, handwriting, firmware updates, two bands.

@@ -21,21 +21,25 @@ pub enum Tap {
     MiddleTap,
     MiddleDoubleTap,
     MiddleHold,
+    /// BandDroid: the thumb double tap (Meta's Meta AI gesture).
+    ThumbDoubleTap,
 }
 
 impl Tap {
-    pub const ALL: [Tap; 6] = [
+    pub const ALL: [Tap; 7] = [
         Tap::IndexTap,
         Tap::IndexDoubleTap,
         Tap::IndexHold,
         Tap::MiddleTap,
         Tap::MiddleDoubleTap,
         Tap::MiddleHold,
+        Tap::ThumbDoubleTap,
     ];
 
     pub fn finger(self) -> &'static str {
         match self {
             Tap::IndexHold | Tap::IndexTap | Tap::IndexDoubleTap => "index",
+            Tap::ThumbDoubleTap => "thumb",
             _ => "middle",
         }
     }
@@ -43,7 +47,7 @@ impl Tap {
     pub fn action(self) -> &'static str {
         match self {
             Tap::IndexTap | Tap::MiddleTap => "tap",
-            Tap::IndexDoubleTap | Tap::MiddleDoubleTap => "doubletap",
+            Tap::IndexDoubleTap | Tap::MiddleDoubleTap | Tap::ThumbDoubleTap => "doubletap",
             Tap::IndexHold | Tap::MiddleHold => "hold",
         }
     }
@@ -110,6 +114,8 @@ impl GestureRouter {
             Some(direction) if message.finger == "thumb" => {
                 (Recognized::Swipe(direction), derived_direction.is_some())
             }
+            // BandDroid: the thumb double tap may come as the "ia" (assistant) action, any finger.
+            _ if message.action == "ia" => (Recognized::Tap(Tap::ThumbDoubleTap), false),
             _ => {
                 let mapped = derived_tap_action(&message.derived_action);
                 let action = mapped.unwrap_or(message.action.as_str());

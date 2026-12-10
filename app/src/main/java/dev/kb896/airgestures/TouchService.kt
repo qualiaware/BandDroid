@@ -26,6 +26,7 @@ class TouchService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        Mouse.stop() // BandDroid: the cursor lives in this service's overlay
         picker?.cancel()
         if (padDelegate.isInitialized()) pad.hide()
         instance = null
@@ -102,6 +103,27 @@ class TouchService : AccessibilityService() {
         val path = Path().apply { moveTo(bounds.width() * x, bounds.height() * y) }
         dispatchGesture(
             GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 50)).build(),
+            null,
+            null,
+        )
+    }
+
+    /** BandDroid: a press at a point in pixels ([ms] long: a click, or a long press). */
+    fun pressAt(x: Float, y: Float, ms: Long = 50) {
+        dispatchGesture(
+            GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, ms)).build(),
+            null,
+            null,
+        )
+    }
+
+    /** BandDroid: a short drag from a point by (dx, dy) pixels: the mouse's scroll. */
+    fun dragFrom(x: Float, y: Float, dx: Float, dy: Float) {
+        dispatchGesture(
+            GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(Path().apply {
+                moveTo(x, y)
+                lineTo(x + dx, y + dy)
+            }, 0, 180)).build(),
             null,
             null,
         )

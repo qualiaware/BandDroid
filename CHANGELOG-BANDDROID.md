@@ -2,7 +2,16 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
-## 0.3.0 (unreleased)
+## 0.4.0 (unreleased)
+
+- Air mouse: the "Mouse on or off" action shows a cursor over every app, moved by the forearm
+  (Band Lab's pointer, from kinesis). Index tap clicks, index double tap double-clicks, index
+  hold long-presses, middle tap is Back, middle double tap Home, thumb swipes scroll. Needs
+  screen gestures on; it turns off with the screen or the controls.
+- Thumb double tap: a new gesture to map, Meta's Meta AI gesture. Also caught when the band
+  sends it as its "ia" (assistant) action.
+
+## 0.3.0
 
 - Phone locked: add it to a profile like an app (profile › Phone locked), and that profile's
   gestures apply while the phone is locked; unlocking goes back to the app in front.

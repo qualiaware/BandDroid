@@ -58,7 +58,8 @@ class ControlsTest {
     }
 
     @Test fun `gesture keys and labels are band-core's`() {
-        assertEquals(24, Gesture.entries.size)
+        assertEquals(25, Gesture.entries.size) // BandDroid: + thumb double tap
+        assertEquals("thumb double tap", Gesture.THUMB_DOUBLE.label.lowercase())
         assertEquals("index hold", Gesture.INDEX_HOLD.label.lowercase())
         assertEquals("middle drag toward", Gesture.MIDDLE_DRAG_TOWARD.label.lowercase())
         assertEquals(listOf("Tap", "Double tap", "Triple tap", "Hold"), Gesture.entries.filter { it.part == Part.INDEX && !it.drag }.map { it.short })

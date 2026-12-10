@@ -48,9 +48,10 @@ fn keys_and_labels_are_the_contract_with_both_apps() {
             (Gesture::MiddleDragAway, "middle_drag_away", "middle drag away"),
             (Gesture::MiddleDragUp, "middle_drag_up", "middle drag up"),
             (Gesture::MiddleDragDown, "middle_drag_down", "middle drag down"),
+            (Gesture::ThumbDouble, "thumb_double", "thumb double tap"),
         ]
     );
-    assert_eq!(Gesture::ALL.len(), 24);
+    assert_eq!(Gesture::ALL.len(), 25);
     for gesture in Gesture::ALL {
         assert_eq!(Gesture::from_key(gesture.key()), Some(gesture));
     }
