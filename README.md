@@ -10,6 +10,16 @@ releases. If you want the original, get Air Gestures. It's great.
 Independent and open source (MIT). **Not affiliated with Meta or with the Air Gestures project.**
 The band protocol is reverse-engineered and can change with the band's firmware.
 
+## Made with Claude
+
+BandDroid is vibe coded: I describe what I want, mostly from my phone, and
+[Claude](https://claude.ai) (Anthropic's AI) writes the code, builds it and pushes it here. I test
+every build on my own band and phone, but I didn't write the code line by line, so read it before
+you trust it with anything important. Commits Claude made carry a `Co-Authored-By: Claude` line.
+
+The Air Gestures code BandDroid is built on is 896kb's and its contributors' work, not mine or
+Claude's.
+
 ## What BandDroid adds
 
 Planned, in rough order:
