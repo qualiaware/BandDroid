@@ -434,11 +434,17 @@ class MainActivity : Screen() {
             }
         }
         bandProfiles.removeAllViews()
-        bandProfiles.visibility = if (two) View.VISIBLE else View.GONE
+        // BandDroid: Your bands, once there's more than one band to keep track of.
+        val known = BandRegistry.all(this).size
+        bandProfiles.visibility = if (two || known > 1) View.VISIBLE else View.GONE
+        if (two || known > 1) bandProfiles.addView(navRow(R.drawable.ic_bluetooth, "Your bands", detail = "$known known") {
+            open<BandsActivity>()
+        })
         if (two) {
             val mine = Bands.profiles(this, selected).profiles
             val detail = if (Bands.on(this, selected) == null) "All of them" else mine.joinToString(", ") { it.name }
-            bandProfiles.addView(navRow(R.drawable.ic_layers, "Profiles on this band", detail = detail) {
+            val wrist = Bands.wrist(this, selected)?.let { "Profiles on the $it wrist" } ?: "Profiles on this band"
+            bandProfiles.addView(navRow(R.drawable.ic_layers, wrist, detail = detail) {
                 BandProfilesActivity.open(this, selected)
             })
         }

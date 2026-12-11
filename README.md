@@ -68,6 +68,15 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
 - **Rest while charging**: on the charger the controls go off and the band goes quiet; lifted, it
   all comes back within about 20 s.
 
+**Bands**
+- **Profiles follow the wrist**, not the band: whichever band is on your right wrist uses the
+  right wrist's profiles.
+- **Two bands as a spare**: both on the same wrist (one wears while the other charges and
+  rests), or one on each wrist as in Air Gestures.
+- **Your bands** (Setup, or Home): each band in use, connected, not nearby (and when it was last
+  seen), resting on the charger or switched off, with its wrist and battery and a connect
+  switch; and the bands **used before**, to bring back (or swap in) without a new claim.
+
 **Look and app**
 - **Dark mode**, with a sun/moon switch on Home, and BandDroid's own **Settings** screen.
 - **Icons**: Nebula Buddy or Band Buddy. The band on Home in black or sand.

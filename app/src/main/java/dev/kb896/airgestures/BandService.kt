@@ -452,6 +452,7 @@ class BandService : Service() {
         // BandLink.Listener: called from Bluetooth and link threads.
 
         override fun onPhase(phase: Phase, band: String?) = main.post {
+            val before = state.value.phase
             // A disconnect ends an open draw session without a word from band-core: close the pad.
             if (phase != Phase.CONNECTED) pad.cancelled()
             // BandDroid: time away isn't counted in the battery log.
@@ -462,6 +463,8 @@ class BandService : Service() {
             }
             // Its wrist may tell it from the other band now: the `band` tags and marks follow.
             if (phase == Phase.CONNECTED && Bands.two(this@BandService)) this@BandService.remap()
+            // BandDroid: Your bands keeps every band and when it was last here.
+            if (phase == Phase.CONNECTED || before == Phase.CONNECTED) BandRegistry.remember(this@BandService, slot, seen = true)
             refreshNotification()
             watchIdle()
             broadcastStatus()
@@ -517,6 +520,7 @@ class BandService : Service() {
             }
             // BandDroid: rest on the charger, wake when lifted.
             if (level != null) restForCharging(now.charging, now.otaBusy)
+            if (level != null && level != before.battery) BandRegistry.remember(this@BandService, slot, seen = true)
             refreshNotification()
             broadcastStatus()
         }.let {}

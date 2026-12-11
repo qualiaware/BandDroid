@@ -155,6 +155,8 @@ object Identity {
         val prefs = Prefs(context, slot)
         // Every pairing of this band, not just the first: older claims leave their own.
         val bonds = bonds(context, slot, bandName(context, slot), Bands.address(context, slot))
+        // BandDroid: Your bands keeps it, to use again later without a new claim.
+        BandRegistry.remember(context, slot, seen = false)
         keyFile(context, slot).delete()
         pendingFile(context, slot).delete()
         bandFile(context, slot).delete()

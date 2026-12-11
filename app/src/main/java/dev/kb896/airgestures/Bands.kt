@@ -62,13 +62,27 @@ object Bands {
      */
     fun address(context: Context, slot: Int): String? = Prefs(context, slot).bandAddress ?: Identity.bandAddress(context, slot)
 
-    /** Band 2, on the other wrist from band 1 and without handwriting; selected. */
+    // BandDroid: two bands as a spare on one wrist, or one per wrist.
+    private const val MODE = "banddroid.two_mode"
+
+    /** "spare" (two bands, one wrist, one worn at a time; the default) or "both" (one per wrist). */
+    fun mode(context: Context): String = prefs(context).getString(MODE, "spare") ?: "spare"
+
+    /** Switch the mode; spare puts band 2 on band 1's wrist, both on the other one. */
+    fun setMode(context: Context, mode: String) {
+        prefs(context).edit().putString(MODE, mode).apply()
+        if (two(context)) setHand(context, 0, Prefs(context, 0).hand)
+        BandService.instance?.remap()
+    }
+
+    /** Band 2 (BandDroid: on band 1's wrist as a spare, else the other), without handwriting; selected. */
     fun add(context: Context) {
         if (two(context)) return
         val first = Prefs(context, 0).hand
+        val spare = mode(context) == "spare"
         prefs(context).edit()
             .putBoolean(ADDED, true)
-            .putString(key(1, "hand"), when (first) { "left" -> "right"; "right" -> "left"; else -> "band" })
+            .putString(key(1, "hand"), if (spare) first else when (first) { "left" -> "right"; "right" -> "left"; else -> "band" })
             .putBoolean(key(1, "write_in_fields"), false)
             .apply()
         select(context, 1)
@@ -114,7 +128,8 @@ object Bands {
      */
     fun setHand(context: Context, slot: Int, hand: String) {
         Prefs(context, slot).hand = hand
-        val other = when (hand) { "left" -> "right"; "right" -> "left"; else -> return }
+        // BandDroid: a spare goes on the same wrist.
+        val other = if (mode(context) == "spare") hand else when (hand) { "left" -> "right"; "right" -> "left"; else -> return }
         for (it in slots(context)) if (it != slot) Prefs(context, it).hand = other
     }
 
@@ -134,12 +149,19 @@ object Bands {
         }
     }
 
-    /** "Left band" / "Right band", or "Band 2" without a wrist, or when both say the same one. */
+    /**
+     * "Left band" / "Right band", or "Band 2" without a wrist, or when both say the same one.
+     * BandDroid: two bands on one wrist (a spare) go by the band's own name, when it has one.
+     */
     fun name(context: Context, slot: Int): String {
         val wrist = wrist(context, slot)
         val other = slots(context).filter { it != slot }.map { wrist(context, it) }
+        if (wrist != null && wrist in other) Identity.bandName(context, slot)?.let { return shortName(it) }
         return if (wrist == null || wrist in other) "Band ${slot + 1}" else wrist.replaceFirstChar { it.uppercase() } + " band"
     }
+
+    /** BandDroid: a band's own name without the maker's words ("Meta Neural Band 4F2A" → "Band 4F2A"). */
+    fun shortName(name: String) = name.replace("Meta ", "").replace("Neural ", "").trim().ifEmpty { name }
 
     /**
      * What automation's `band` extra says (null with one band): the wrist, else `band1` /
@@ -161,29 +183,46 @@ object Bands {
         }
     }
 
+    /**
+     * BandDroid: profiles follow the wrist, not the band: a band on the right wrist uses the
+     * right wrist's profiles, whichever band it is. The wrist's key, or null without a wrist
+     * (then the band's own, as in Air Gestures). A wrist that has none yet starts from the band.
+     */
+    private fun wristKey(context: Context, slot: Int, name: String): String? =
+        wrist(context, slot)?.let { "banddroid.wrist.$it.$name" }
+
     /** The profiles [slot] uses, in its order; null: all of them, in the list's order. */
-    fun on(context: Context, slot: Int): List<String>? =
-        prefs(context).getString(key(slot, ON), null)?.let { json ->
-            runCatching { JSONArray(json).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrNull()
-        }
+    fun on(context: Context, slot: Int): List<String>? {
+        val prefs = prefs(context)
+        val json = wristKey(context, slot, ON)?.let { prefs.getString(it, null) } ?: prefs.getString(key(slot, ON), null)
+        return json?.let { runCatching { JSONArray(it).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrNull() }
+    }
 
     fun setOn(context: Context, slot: Int, ids: List<String>?) {
-        prefs(context).edit().apply { if (ids == null) remove(key(slot, ON)) else putString(key(slot, ON), JSONArray(ids).toString()) }.apply()
+        val name = wristKey(context, slot, ON) ?: key(slot, ON)
+        prefs(context).edit().apply { if (ids == null) remove(name) else putString(name, JSONArray(ids).toString()) }.apply()
     }
 
     /** A new profile goes on every band that picks its own (one using all of them has it already). */
     fun profileAdded(context: Context, id: String) {
-        for (slot in slots(context)) on(context, slot)?.let { setOn(context, slot, it + id) }
+        // BandDroid: two bands on one wrist share its list: add it once.
+        for (slot in slots(context).distinctBy { wrist(context, it) ?: "slot$it" }) on(context, slot)?.let { setOn(context, slot, it + id) }
     }
 
     /** The profile [slot] picked (band 1's is the list's own; band 2 follows band 1's until it picks its own). */
-    fun picked(context: Context, slot: Int): String =
-        if (slot == 0) Profiles.load(context).picked
+    fun picked(context: Context, slot: Int): String {
+        // BandDroid: the wrist's pick first (one it still has).
+        wristKey(context, slot, PICKED)?.let { prefs(context).getString(it, null) }
+            ?.takeIf { Profiles.load(context).profile(it) != null }?.let { return it }
+        return if (slot == 0) Profiles.load(context).picked
         else prefs(context).getString(key(slot, PICKED), null) ?: profiles(context, 0).picked
+    }
 
     fun pick(context: Context, slot: Int, id: String) {
+        if (Profiles.load(context).profile(id) == null) return
+        wristKey(context, slot, PICKED)?.let { prefs(context).edit().putString(it, id).apply() }
         if (slot == 0) Profiles.update(context) { it.picking(id) }
-        else if (Profiles.load(context).profile(id) != null) prefs(context).edit().putString(key(slot, PICKED), id).apply()
+        else prefs(context).edit().putString(key(slot, PICKED), id).apply()
     }
 
     /** The profiles as [slot] uses them: its own, its pick, and the apps whose profile it has. */

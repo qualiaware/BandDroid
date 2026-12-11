@@ -2,6 +2,18 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.8.0
+
+- **Profiles follow the wrist**, not the band. Your choices so far carry over, and each wrist
+  takes them from the first band you wear on it.
+- **Two bands as a spare** for one wrist (sharing its profiles), or one on each wrist. Asked when
+  you add a second band; changeable under Your bands.
+- **Your bands** (Setup, and Home once you have more than one): the bands in use, connected,
+  not nearby with when last seen, resting on the charger or off, with wrist, battery and a
+  connect switch; and the bands used before, with **Use** to bring one back or swap it in for a
+  band in use, no new claim needed. Forgetting a band keeps it there.
+- Two bands on the same wrist go by their own names (Band 4F2A) instead of Band 1 and Band 2.
+
 ## 0.7.1
 
 - **Rest while charging** (Settings › Battery, on by default): on the charger the controls go

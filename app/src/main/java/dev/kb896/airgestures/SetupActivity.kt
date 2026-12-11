@@ -39,6 +39,8 @@ class SetupActivity : Screen() {
         steps = column(gap = 14f)
         bandVibration = column()
         val band = column().apply {
+            // BandDroid: every band, in use and used before.
+            addView(navRow(R.drawable.ic_bluetooth, "Your bands") { open<BandsActivity>() })
             addView(bandVibration)
             addView(navRow(R.drawable.ic_zap, "Band firmware updates") { open<FirmwareActivity>() })
             addView(navRow(R.drawable.ic_pencil, "Personal words") { open<PersonalWordsActivity>() })
@@ -267,13 +269,17 @@ class SetupActivity : Screen() {
     }
 
     /** A second band, on the other wrist: this page is about it next (claim it, or import its key). */
-    fun addBand() = confirm(
-        "Add a second band?",
-        "It goes on your other wrist, with its own owner key, wrist, controls, calibration and firmware; " +
-            "the profiles are shared, and you pick which ones each band uses. Next, claim it here " +
-            "(a band in pairing mode), or import its key from a computer. Switch between the bands at the top of the home screen.",
-        "Add",
-    ) {
+    /** BandDroid: a spare for the same wrist (sharing its profiles) or a band for the other one. */
+    fun addBand() = choose(
+        "Add a second band",
+        listOf(
+            Option("Spare for the same wrist", Bands.mode(this) == "spare", R.drawable.ic_rotate_cw, detail = "Swap when one is low"),
+            Option("On the other wrist", Bands.mode(this) == "both", R.drawable.ic_hand, detail = "Both at once"),
+        ),
+        heading = "Wearing",
+        note = "Profiles follow the wrist. Next, claim it here (band in pairing mode) or import its key.",
+    ) { picked ->
+        Bands.setMode(this, if (picked == 0) "spare" else "both")
         Bands.add(this)
         log("added a second band: claim it or import its key")
         render()
@@ -286,6 +292,7 @@ class SetupActivity : Screen() {
             if (two) "Remove the ${name.lowercase()}?" else "Forget the band?",
             "Its key, the Bluetooth pairing and the companion link are removed from this phone" +
                 (if (two) "; the other band stays. " else ". ") +
+                "It stays under Your bands, to use again later. " +
                 "The band keeps its owner: to use it with Meta's apps again, hold its button for about 16 seconds to factory reset it.",
             if (two) "Remove" else "Forget",
         ) { forget(two, name) }

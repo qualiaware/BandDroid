@@ -86,7 +86,7 @@ object Setup {
         ) { it.forgetBand() })
         // A band on each wrist: the second has its own key, wrist, controls and firmware.
         if (!two && Identity.keyFile(context).exists()) add(Step(
-            "Add a second band", "Wear one on each wrist, each with its own gestures and firmware", true, "Add",
+            "Add a second band", "A spare for the same wrist, or one for the other", true, "Add",
             always = true, icon = R.drawable.ic_hand, required = false,
         ) { it.addBand() })
         add(Step(
