@@ -48,6 +48,14 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
         get() = prefs.getString("banddroid.band_color", "black") ?: "black"
         set(value) = prefs.edit().putString("banddroid.band_color", value).apply()
 
+    /**
+     * BandDroid: how long a single tap waits for its double tap (seconds). Air Gestures used
+     * 0.4; a slower double tap than that ran the single tap too.
+     */
+    var doubleWait: Float
+        get() = prefs.getFloat("banddroid.double_wait", 0.5f)
+        set(value) = prefs.edit().putFloat("banddroid.double_wait", value).apply()
+
     /** BandDroid: the band stops sending motion while the controls are off (default on). */
     var motionSaver: Boolean
         get() = prefs.getBoolean("banddroid.motion_saver", true)
@@ -104,6 +112,26 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
     /** The During calls layer: gesture key → action id, [Mappings.AS_USUAL] or [Mappings.NOTHING]. */
     fun calls() = Gesture.entries.associate { it.key to callActionId(it) }
 
+    /** BandDroid: the Mouse mode layer: an action id, [Mappings.AS_USUAL] or [Mappings.NOTHING]. */
+    fun mouseActionId(gesture: Gesture): String =
+        prefs.getString("mouse.${gesture.key}", MouseLayer.default(gesture)) ?: MouseLayer.default(gesture)
+
+    fun setMouseAction(gesture: Gesture, id: String) =
+        prefs.edit().putString("mouse.${gesture.key}", id).apply()
+
+    /**
+     * BandDroid: while the mouse is on, the gestures it takes over, for every profile (the
+     * overlay): its own actions, Nothing as no action; As usual left out. Drags do nothing then.
+     */
+    fun mouseOverlay(): Map<String, String> = Gesture.entries.mapNotNull { gesture ->
+        val id = if (gesture.drag) Mappings.NOTHING else mouseActionId(gesture)
+        when (id) {
+            Mappings.AS_USUAL -> null
+            Mappings.NOTHING -> gesture.key to Action.NONE.id
+            else -> gesture.key to id
+        }
+    }.toMap()
+
     /**
      * Everything the bridge needs to know about gestures, as JSON (see [Mappings.profilesJson]):
      * the profiles this band uses, or [all] of them (the screens' reports, which go by the list's indexes).
@@ -116,8 +144,11 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
         listOf("left", "right").associateWith { Calibrations.get(context, bandAddress, it) },
         hand,
         Drawings.load(context).drawings.map { it.name }.toSet(),
-        // A text field waiting for Handwriting on/off: that gesture turns it on, on the writing band.
-        if (!all && Bands.writer(context) == slot) WriteService.instance?.toggleOverlay().orEmpty() else emptyMap(),
+        // BandDroid: the mouse's layer while it's on, then a text field waiting for Handwriting
+        // on/off: that gesture turns it on, on the writing band.
+        (if (!all && Mouse.on) mouseOverlay() else emptyMap()) +
+            (if (!all && Bands.writer(context) == slot) WriteService.instance?.toggleOverlay().orEmpty() else emptyMap()),
+        noDials = !all && Mouse.on,
     ))
 
     /**

@@ -316,6 +316,8 @@ pub struct Controls<A> {
     last_dial_action: f64,
     held: Option<Held>,
     taps: Taps,
+    /// BandDroid: how long a single tap waits for its double (see [`Self::set_double_wait`]).
+    double_wait: f64,
     /// When a triple tap last fired, and whose (its third tap may also report a double).
     tripled_at: f64,
     tripled_finger: Option<Finger>,
@@ -370,6 +372,7 @@ impl<A: Clone> Controls<A> {
             last_dial_action: f64::NEG_INFINITY,
             held: None,
             taps: Taps::new(),
+            double_wait: DOUBLE_TAP_WAIT,
             tripled_at: f64::NEG_INFINITY,
             tripled_finger: None,
             last_hold_message: [f64::NEG_INFINITY; 2],
@@ -583,6 +586,15 @@ impl<A: Clone> Controls<A> {
 
     /// Practice: gestures and what they'd run are reported, nothing runs and band controls
     /// don't act.
+    /// BandDroid: how long a single tap waits to see whether it's the start of its double tap
+    /// (0.3–0.9 s; [`DOUBLE_TAP_WAIT`] until set). Slower double taps need longer, or the single
+    /// tap runs too; longer delays single taps on fingers whose double does something.
+    pub fn set_double_wait(&mut self, seconds: f64) {
+        if seconds.is_finite() {
+            self.double_wait = seconds.clamp(0.3, 0.9);
+        }
+    }
+
     pub fn set_practice(&mut self, practice: bool) {
         self.practice = practice;
         self.status.practice = practice;
@@ -880,7 +892,7 @@ impl<A: Clone> Controls<A> {
                             held.fire_at = held.fire_at.max(now + if triple { TRIPLE_TAP_GAP } else { DOUBLE_EXTEND })
                         }
                         _ => {
-                            let fire_at = now + if triple { TRIPLE_TAP_GAP } else { DOUBLE_TAP_WAIT };
+                            let fire_at = now + if triple { TRIPLE_TAP_GAP.max(self.double_wait) } else { self.double_wait };
                             let held = Held { gesture, fire_at, received_at: received, profile: self.active(), palm };
                             out.extend(self.hold(held, now));
                         }

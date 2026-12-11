@@ -68,7 +68,7 @@ fn moving_a_band_control_lists_what_it_would_pause_and_skips_gestures_the_others
     let keys: Vec<&str> = choices.iter().map(|c| c["gesture"].as_str().unwrap()).collect();
     assert!(!keys.contains(&"middle_hold"), "Controls on/off holds it in every position");
     assert!(!keys.contains(&"index_triple"), "Next profile holds it with the palm up");
-    assert_eq!(keys.len(), 22);
+    assert_eq!(keys.len(), 23); // BandDroid: + thumb double tap
     let double = choices.iter().find(|c| c["gesture"] == "index_double").unwrap();
     assert_eq!(double["pauses"].as_array().unwrap().len(), 2, "A's and the call layer's");
     let here = choices.iter().find(|c| c["gesture"] == "middle_drag_left").unwrap();

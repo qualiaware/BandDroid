@@ -478,3 +478,21 @@ fn more_than_two_overrides_is_reported() {
     );
     assert_eq!(list.invalid(), [Invalid::Binding { place: Place::Profile(0), gesture: Gesture::IndexTap }]);
 }
+
+/// BandDroid: a double tap slower than band-core's default wait (0.4 s) ran the single tap too;
+/// with the wait set to 0.6 s only the double runs.
+#[test]
+fn banddroid_longer_double_wait_keeps_a_slow_double_from_running_the_single() {
+    let p = || profiles(vec![profile("a", &[(Gesture::MiddleTap, "back".into()), (Gesture::MiddleDouble, "mute".into())])]);
+    // Default wait: the single fires at 0.4 s, before the band's double (0.45 s) arrives.
+    let mut c = live(p());
+    assert!(runs(&gesture(&mut c, "middle", "tap", 1, 1.0)).is_empty());
+    assert_eq!(runs(&c.poll(1.41)), ["back"]);
+    // Longer wait: the double replaces it.
+    let mut c = live(p());
+    c.set_double_wait(0.6);
+    assert!(runs(&gesture(&mut c, "middle", "tap", 1, 1.0)).is_empty());
+    assert!(runs(&c.poll(1.41)).is_empty());
+    let both = [gesture(&mut c, "middle", "tap", 2, 1.45), gesture(&mut c, "middle", "doubletap", 3, 1.45), c.poll(2.5)].concat();
+    assert_eq!(runs(&both), ["mute"]);
+}

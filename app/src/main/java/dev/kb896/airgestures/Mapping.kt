@@ -27,6 +27,14 @@ enum class Action(val id: String, val label: String, val icon: Int) {
     WAKE("screen.wake", "Wake the screen", R.drawable.ic_sun),
     /** BandDroid: the air mouse on or off: forearm moves a cursor, index tap clicks. */
     MOUSE("mouse.toggle", "Mouse on or off", R.drawable.ic_mouse_pointer_click),
+    /** BandDroid: the mouse layer's actions, at the cursor (only while the mouse is on). */
+    MOUSE_CLICK("mouse.click", "Click", R.drawable.ic_mouse_pointer_click),
+    MOUSE_DOUBLE("mouse.double", "Double click", R.drawable.ic_mouse_pointer_click),
+    MOUSE_PRESS("mouse.press", "Long press", R.drawable.ic_mouse_pointer_click),
+    MOUSE_SCROLL_DOWN("mouse.scroll_down", "Scroll down", R.drawable.ic_chevrons_down),
+    MOUSE_SCROLL_UP("mouse.scroll_up", "Scroll up", R.drawable.ic_chevrons_up),
+    MOUSE_SCROLL_RIGHT("mouse.scroll_right", "Scroll right", R.drawable.ic_chevrons_right),
+    MOUSE_SCROLL_LEFT("mouse.scroll_left", "Scroll left", R.drawable.ic_chevrons_left),
     /** BandDroid: lock the phone (needs screen gestures on). */
     LOCK("screen.lock", "Lock the screen", R.drawable.ic_lock),
 
@@ -59,7 +67,9 @@ enum class Action(val id: String, val label: String, val icon: Int) {
     val callOnly get() = this == ANSWER || this == END_CALL
 
     /** Whether a sequence can hold it as a step: not nothing, another sequence or a call action. */
-    val inSequence get() = this != NONE && !callOnly && this != SEQUENCE
+    val inSequence get() = this != NONE && !callOnly && this != SEQUENCE && !mouseOnly
+    /** BandDroid: only in the Mouse mode layer (they act at the cursor). */
+    val mouseOnly get() = id.startsWith("mouse.") && this != MOUSE
 
     companion object {
         fun of(id: String) = when {

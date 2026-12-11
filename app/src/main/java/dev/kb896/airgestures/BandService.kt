@@ -149,6 +149,12 @@ class BandService : Service() {
     /** Whether every band's controls are off (none kept: as stored). */
     fun allPaused() = all().all { it.prefs.paused }
 
+    /** BandDroid: the double tap wait, for every band. */
+    fun setDoubleWait(seconds: Float) {
+        Prefs(this).doubleWait = seconds
+        all().forEach { it.link.setDoubleWait(seconds) }
+    }
+
     /** BandDroid: the air mouse on every band, and the pointer's movement from all of them. */
     fun setMouse(on: Boolean) = all().forEach { it.link.setMouse(on) }
     fun takePointer(): Pair<Double, Double> {
@@ -514,8 +520,6 @@ class BandService : Service() {
         override fun onActions(actions: List<String>) = main.post {
             // The palm the next action was made in (`@palm`, just before it).
             var palm: String? = null
-            // BandDroid: while the mouse is on, gestures are clicks and scrolls; not the one that switches it.
-            val mouseSwitch = "mouse.toggle" in actions
             for (line in actions) {
                 if (!line.startsWith("@")) {
                     // In a lesson nothing runs (the bridge sends `@practiced` instead).
@@ -536,7 +540,7 @@ class BandService : Service() {
                         profile = { Bands.profiles(this@BandService, slot).profiles.getOrNull(it)?.name },
                     )?.let(::onLog)
                     "palm" -> palm = Palm.of(rest)?.key
-                    "gesture" -> if (Mouse.on && !mouseSwitch && practice == null) Mouse.gesture(this@BandService, rest) else practice?.gesture(rest)
+                    "gesture" -> practice?.gesture(rest)
                     "practiced" -> practice?.action(rest)
                     "field-gesture" -> field?.gesture(rest)
                     "field" -> if (rest == "off") field?.ended()

@@ -2,7 +2,16 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
-## 0.4.0 (unreleased)
+## 0.5.0 (unreleased)
+
+- Mouse mode layer (Gestures › Mouse mode): what each gesture does while the mouse is on, in
+  every profile: Click, Double click, Long press, Scroll (at the cursor), any other action, As
+  usual or Nothing. While it's on, its gestures beat the band controls (Draw on index hold no
+  longer opens handwriting), and pinch dials and drags are off.
+- Double tap wait (Setup): Quick 0.4 s, Normal 0.5 s (new default), Relaxed 0.65 s. Air
+  Gestures waited 0.4 s, so a slightly slow double tap also ran the single tap's action.
+
+## 0.4.0
 
 - Air mouse: the "Mouse on or off" action shows a cursor over every app, moved by the forearm
   (Band Lab's pointer, from kinesis). Index tap clicks, index double tap double-clicks, index

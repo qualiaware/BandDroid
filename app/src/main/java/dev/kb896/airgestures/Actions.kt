@@ -88,6 +88,8 @@ class Actions(
             "torch.toggle" -> return torch()
             "screen.wake" -> return wake()
             "mouse.toggle" -> return Mouse.toggle(context)
+            "mouse.click", "mouse.double", "mouse.press",
+            "mouse.scroll_down", "mouse.scroll_up", "mouse.scroll_right", "mouse.scroll_left" -> return Mouse.act(action)
             "screen.lock" -> return (TouchService.instance ?: return "locking needs screen gestures on (Setup)")
                 .performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
                 .let { if (it) null else "the phone didn't lock" }

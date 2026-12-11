@@ -235,15 +235,17 @@ abstract class GestureScreen : Screen() {
      * out what a sequence can't hold ([Action.inSequence]). Actions that need more (an app, a
      * spot, a swipe, a sequence, automation's device) ask for it before [onChosen] gets the id.
      */
-    fun pickAction(title: String, current: String, calls: Boolean = false, inSequence: Boolean = false, onChosen: (String) -> Unit) {
+    fun pickAction(title: String, current: String, calls: Boolean = false, inSequence: Boolean = false, mouse: Boolean = false, onChosen: (String) -> Unit) {
         val actions = Action.entries.filter { action ->
             when {
                 inSequence -> action.inSequence
-                calls -> action != Action.NONE
-                else -> !action.callOnly
+                // BandDroid: the Mouse mode layer: its own actions first, no call actions.
+                mouse -> action != Action.NONE && !action.callOnly
+                calls -> action != Action.NONE && !action.mouseOnly
+                else -> !action.callOnly && !action.mouseOnly
             }
-        }
-        val extra = if (calls) {
+        }.let { list -> if (mouse) list.sortedByDescending { it.mouseOnly } else list }
+        val extra = if (calls || mouse) {
             listOf(
                 Option("As usual", current == Mappings.AS_USUAL, R.drawable.ic_minus) to Mappings.AS_USUAL,
                 Option("Nothing", current == Mappings.NOTHING, R.drawable.ic_minus) to Mappings.NOTHING,
@@ -251,10 +253,11 @@ abstract class GestureScreen : Screen() {
         } else {
             emptyList()
         }
-        val selected = Action.of(current).takeUnless { calls && (current == Mappings.AS_USUAL || current == Mappings.NOTHING) }
+        val selected = Action.of(current).takeUnless { (calls || mouse) && (current == Mappings.AS_USUAL || current == Mappings.NOTHING) }
         val options = extra.map { it.first } + actions.map { Option(it.label, it == selected && !inSequence, it.icon) }
         val heading = when {
             inSequence -> "Step"
+            mouse -> "Mouse mode"
             calls -> "During calls"
             else -> "Gesture"
         }

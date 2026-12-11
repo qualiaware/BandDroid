@@ -41,6 +41,9 @@ Planned, in rough order:
 - [x] **Air mouse**: a gesture turns on a cursor moved by your forearm; tap to click, swipe to
       scroll. Ported from [Band Lab](https://github.com/qualiaware/BandLab)
 - [x] **Thumb double tap** as a gesture you can map
+- [x] **Mouse mode gestures**: their own layer while the mouse is on, each one a mouse action,
+      As usual or Nothing
+- [x] **Double tap wait**: a slower double tap no longer also runs the single tap
 
 Everything else is Air Gestures: profiles per app, screen taps and swipes, the dial, sequences,
 automation broadcasts, handwriting, firmware updates, two bands.

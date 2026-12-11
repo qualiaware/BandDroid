@@ -14,11 +14,9 @@ import android.view.WindowManager
 
 /**
  * BandDroid: the air mouse. A gesture turns it on (the "Mouse on or off" action): a cursor
- * appears over every app and the forearm moves it, like Band Lab on the Aura. While it's on:
- *
- * - index tap: click where the cursor is; index double tap: double click; index hold: long press
- * - middle tap: Back; middle double tap: Home
- * - thumb swipes: scroll where the cursor is
+ * appears over every app and the forearm moves it, like Band Lab on the Aura. While it's on,
+ * the Mouse mode layer ([MouseLayer], Gestures › Mouse mode) decides what each gesture does:
+ * clicks and scrolls at the cursor ([act]), other actions, or as usual.
  *
  * The cursor is drawn by the screen gestures accessibility service (an overlay that never takes
  * touches), which also makes the clicks.
@@ -65,6 +63,7 @@ object Mouse {
         on = true
         service.setMouse(true)
         service.takePointer() // drop what built up before
+        service.remap() // the Mouse mode layer takes over its gestures
         place()
         main.post(frame)
         return null
@@ -76,6 +75,7 @@ object Mouse {
         on = false
         main.removeCallbacks(frame)
         BandService.instance?.setMouse(false)
+        BandService.instance?.remap() // the gestures go back to the profiles
         cursor?.let { view -> runCatching { view.context.getSystemService(WindowManager::class.java).removeView(view) } }
         cursor = null
     }
@@ -109,33 +109,32 @@ object Mouse {
         runCatching { view.context.getSystemService(WindowManager::class.java).updateViewLayout(view, params) }
     }
 
-    /** A gesture while the mouse is on (band-core's label, e.g. "index tap"). */
-    fun gesture(context: Context, label: String) {
-        val touch = TouchService.instance ?: return
+    /** A mouse action from the Mouse mode layer ([Action.mouseOnly]); a reason when it can't. */
+    fun act(id: String): String? {
+        if (!on) return "the mouse is off"
+        val touch = TouchService.instance ?: return "the mouse needs screen gestures on (Setup)"
         val bounds = touch.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
         val scroll = bounds.height() * .25f
-        // The overlay must not be under the finger Android injects: it takes no touches anyway.
-        when (label) {
-            "index tap" -> click(touch, context)
-            "index double tap" -> {
-                click(touch, context)
+        when (id) {
+            "mouse.click" -> click(touch)
+            "mouse.double" -> {
+                click(touch)
                 main.postDelayed({ touch.pressAt(x, y) }, 120)
             }
-            "index hold" -> {
+            "mouse.press" -> {
                 touch.pressAt(x, y, 650)
                 BandService.instance?.mouseTick()
             }
-            "middle tap" -> touch.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
-            "middle double tap" -> touch.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
-            // Content follows the thumb: swiping up scrolls down, as on a touchpad.
-            "swipe up" -> touch.dragFrom(x, y, 0f, -scroll)
-            "swipe down" -> touch.dragFrom(x, y, 0f, scroll)
-            "swipe left" -> touch.dragFrom(x, y, -scroll, 0f)
-            "swipe right" -> touch.dragFrom(x, y, scroll, 0f)
+            // The finger drags the other way: Scroll down moves the content up.
+            "mouse.scroll_down" -> touch.dragFrom(x, y, 0f, -scroll)
+            "mouse.scroll_up" -> touch.dragFrom(x, y, 0f, scroll)
+            "mouse.scroll_right" -> touch.dragFrom(x, y, -scroll, 0f)
+            "mouse.scroll_left" -> touch.dragFrom(x, y, scroll, 0f)
         }
+        return null
     }
 
-    private fun click(touch: TouchService, context: Context) {
+    private fun click(touch: TouchService) {
         touch.pressAt(x, y)
         BandService.instance?.mouseTick()
         cursor?.pulse()

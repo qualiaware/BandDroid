@@ -42,6 +42,8 @@ object Mappings {
         val library: Set<String> = emptySet(),
         /** Gesture key → action id over every profile (Handwriting on/off while a field waits for it), no palm overrides there. */
         val overlay: Map<String, String> = emptyMap(),
+        /** BandDroid: no pinch dials or drag sliders (the mouse is on: a held pinch is its own). */
+        val noDials: Boolean = false,
     )
 
     /**
@@ -88,8 +90,9 @@ object Mappings {
     private fun dialJson(key: String, name: String, profile: String): Any =
         dial(key, name, profile)?.let { (up, down) -> JSONObject().put("up", up).put("down", down) } ?: JSONObject.NULL
 
-    private fun finger(profile: Profile, part: Part): JSONObject {
+    private fun finger(profile: Profile, part: Part, noDials: Boolean = false): JSONObject {
         val f = part.name.lowercase()
+        if (noDials) return JSONObject().put("dial", JSONObject.NULL).put("drags", "gestures")
         val drags = profile.drags(part)
         val dial = if (profile.sendAll) AUTOMATION else profile.dialOf(part)
         return JSONObject().apply {
@@ -128,8 +131,8 @@ object Mappings {
                 put("name", profile.name)
                 put("map", map)
                 put("palm", palm)
-                put("index", finger(profile, Part.INDEX))
-                put("middle", finger(profile, Part.MIDDLE))
+                put("index", finger(profile, Part.INDEX, input.noDials))
+                put("middle", finger(profile, Part.MIDDLE, input.noDials))
                 put("drawings", drawingsJson(drawings, profile.name))
             })
         }

@@ -186,6 +186,11 @@ class GesturesActivity : GestureScreen() {
         calls.addView(navRow(R.drawable.ic_phone, "During calls", detail = if (set > 0) "$set set" else "As usual", count = report.count(null as Int?)) {
             open<CallsActivity>()
         })
+        // BandDroid: the gestures while the mouse is on.
+        val mouseSet = Gesture.entries.count { !it.drag && prefs.mouseActionId(it) != Mappings.AS_USUAL }
+        calls.addView(navRow(R.drawable.ic_mouse_pointer_click, "Mouse mode", detail = "$mouseSet set") {
+            open<MouseLayerActivity>()
+        })
     }
 
     /**

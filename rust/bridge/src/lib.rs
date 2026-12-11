@@ -250,14 +250,19 @@ impl Connection {
         Ok(outgoing)
     }
 
-    /// BandDroid: the air mouse on or off. While on, gestures don't run their actions (the app
-    /// makes them clicks), except the mouse switch itself and call actions.
+    /// BandDroid: the air mouse on or off: the forearm moves the pointer, and the motion stays
+    /// on (no battery saver). What gestures do then is the app's Mouse mode layer.
     pub fn set_mouse(&mut self, on: bool) {
         if on != self.mouse {
             self.pointer.reset();
             self.mouse_pending = (0.0, 0.0);
         }
         self.mouse = on;
+    }
+
+    /// BandDroid: how long a single tap waits for its double tap, seconds.
+    pub fn set_double_wait(&mut self, seconds: f64) {
+        self.controls.set_double_wait(seconds);
     }
 
     /// BandDroid: the pointer's movement since the last call, degrees (right, up).
@@ -1030,9 +1035,6 @@ impl Connection {
         let mut palm = None;
         for output in outputs {
             match output {
-                // BandDroid: while the mouse is on, the app turns gestures into clicks and
-                // scrolls (`@gesture` lines); only the mouse switch and call actions still run.
-                Output::Run(action) if self.mouse && action != "mouse.toggle" && !action.starts_with("call.") => {}
                 Output::Run(action) => {
                     if calibrated && let Some(palm) = palm.or(self.controls.status().last_palm) {
                         self.actions.push(format!("@palm {}", palm.key()));

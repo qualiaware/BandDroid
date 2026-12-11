@@ -238,6 +238,17 @@ pub extern "system" fn Java_dev_kb896_airgestures_Bridge_takePointer<'local>(
     }
 }
 
+/// BandDroid: how long a single tap waits for its double tap, seconds.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_setDoubleWait<'local>(
+    _env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    seconds: jni::sys::jdouble,
+) {
+    unsafe { connection(handle) }.set_double_wait(seconds);
+}
+
 /// BandDroid: drop queued pattern pulses.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kb896_airgestures_Bridge_stopPattern<'local>(

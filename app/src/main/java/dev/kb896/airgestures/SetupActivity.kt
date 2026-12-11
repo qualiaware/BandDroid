@@ -128,6 +128,26 @@ class SetupActivity : Screen() {
                 text = "Your launcher may take a few seconds to show the new icon."
             })
         })
+        // BandDroid: how long a single tap waits for its double.
+        val wait = Prefs(this).doubleWait
+        bandVibration.addView(settingRow(
+            "Double tap wait",
+            "How long a single tap waits in case it's a double. If a double tap also does the single tap's action, pick a longer one. " +
+                "Only fingers with a double tap set wait",
+            row(gap = 8f).apply {
+                for ((seconds, label) in listOf(0.4f to "Quick", 0.5f to "Normal", 0.65f to "Relaxed")) {
+                    val (view, shape) = pill(label) {
+                        BandService.instance?.setDoubleWait(seconds) ?: run { Prefs(context).doubleWait = seconds }
+                        renderBandVibration()
+                    }
+                    if (kotlin.math.abs(seconds - wait) < .01f) {
+                        shape.pressed = 1f
+                        view.setTypeface(Cb.font(context, R.font.geist_semibold))
+                    }
+                    addView(view)
+                }
+            },
+        ))
         // BandDroid: the band's colour, for the picture on Home.
         val color = Prefs(this).bandColor
         bandVibration.addView(settingRow(
