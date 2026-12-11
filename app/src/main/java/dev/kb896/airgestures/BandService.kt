@@ -413,6 +413,27 @@ class BandService : Service() {
         }
 
         /** The band turned the controls on or off (a gesture with Controls on/off). */
+        /**
+         * BandDroid: Rest while charging. On the charger: controls off and the band quiet (the
+         * battery saver's motion off; the bridge checks the charger every 20 s). Lifted: the
+         * controls as they were. Kept in prefs, so a restart mid-charge still wakes it after.
+         * Not during a firmware update.
+         */
+        private fun restForCharging(charging: Boolean, otaBusy: Boolean) {
+            val rest = charging && !otaBusy && prefs.whileCharging == "rest"
+            if (rest == prefs.resting) return
+            if (rest) {
+                prefs.restWasPaused = state.value.paused
+                prefs.resting = true
+                link.setMotionSaver(true)
+                if (!state.value.paused) setPaused(true, slot)
+            } else {
+                prefs.resting = false
+                link.setMotionSaver(prefs.motionSaver)
+                if (!prefs.restWasPaused) setPaused(false, slot)
+            }
+        }
+
         private fun toggled(on: Boolean) {
             if (!on) Mouse.stop() // BandDroid: no clicks while the controls are off
             prefs.paused = !on
@@ -494,6 +515,8 @@ class BandService : Service() {
             if (level != null && (level != before.battery || now.charging != before.charging)) {
                 Alerts.battery(this@BandService, now.band, level, now.charging, slot)
             }
+            // BandDroid: rest on the charger, wake when lifted.
+            if (level != null) restForCharging(now.charging, now.otaBusy)
             refreshNotification()
             broadcastStatus()
         }.let {}

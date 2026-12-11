@@ -2,6 +2,14 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.7.1
+
+- **Rest while charging** (Settings › Battery, on by default): on the charger the controls go
+  off and the band goes quiet; lifted, everything comes back as it was within about 20 s. Not
+  during firmware updates.
+- Mouse: the index pinch options are now **Touch** (new default: pinch to click, pinch and move
+  to scroll or drag, hold still to select) and **Gestures**.
+
 ## 0.7.0, the first release
 
 Based on Air Gestures 0.9.31. Everything BandDroid adds or changes:

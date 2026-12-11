@@ -230,7 +230,8 @@ impl Connection {
         }
         let saving = saving && self.session.motion_saver();
         if self.session.streams_enabled() && now >= self.next_battery {
-            self.next_battery = now + if saving { SAVER_BATTERY_EVERY } else { BATTERY_EVERY };
+            // BandDroid: resting on the charger, look more often, to come back soon after it's lifted.
+            self.next_battery = now + if saving && self.controls.status().charging == Some(true) { 20.0 } else if saving { SAVER_BATTERY_EVERY } else { BATTERY_EVERY };
             outgoing.extend(
                 self.session
                     .query_battery_status(now)

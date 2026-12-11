@@ -67,8 +67,8 @@ class SettingsActivity : Screen() {
         val changed = { Mouse.refresh(this) }
         mouse.addView(option(
             "Index pinch",
-            "Hold to drag: a pinch is a mouse button. Hold still to select, move to drag",
-            choices(listOf("Tap to click" to "click", "Hold to drag" to "drag"), { it == prefs.mouseIndex }) {
+            "Touch: like a finger on the screen. Pinch to click, pinch and move to scroll, hold still to select",
+            choices(listOf("Touch" to "drag", "Gestures" to "click"), { it == prefs.mouseIndex }) {
                 prefs.mouseIndex = it
                 changed()
             },
@@ -110,6 +110,11 @@ class SettingsActivity : Screen() {
             choices(listOf("Off" to false, "On" to true), { it == prefs.motionSaver }) { on ->
                 BandService.instance?.setMotionSaver(on) ?: run { prefs.motionSaver = on }
             },
+        ))
+        battery.addView(option(
+            "While charging",
+            "Rest: controls off and the band quiet on the charger, back within 20 s of lifting it",
+            choices(listOf("Rest" to "rest", "Stay on" to "stay"), { it == prefs.whileCharging }) { prefs.whileCharging = it },
         ))
         val slot = Bands.selected(this)
         battery.addView(option("Band battery use", BatteryLog.summary(this, slot), pill("Reset") {

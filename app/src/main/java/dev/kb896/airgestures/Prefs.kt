@@ -48,14 +48,30 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
         get() = prefs.getString("banddroid.band_color", "black") ?: "black"
         set(value) = prefs.edit().putString("banddroid.band_color", value).apply()
 
+    /** BandDroid: on the charger: "rest" (controls off, the band quiet, back when lifted) or "stay" (as usual). */
+    var whileCharging: String
+        get() = prefs.getString("banddroid.while_charging", "rest") ?: "rest"
+        set(value) = prefs.edit().putString("banddroid.while_charging", value).apply()
+
+    /** BandDroid: resting on the charger now, and whether the controls were off before it. */
+    var resting: Boolean
+        get() = prefs.getBoolean("banddroid.resting", false)
+        set(value) = prefs.edit().putBoolean("banddroid.resting", value).apply()
+    var restWasPaused: Boolean
+        get() = prefs.getBoolean("banddroid.rest_was_paused", false)
+        set(value) = prefs.edit().putBoolean("banddroid.rest_was_paused", value).apply()
+
     /** BandDroid: how the Voice assistant action calls it up (see [Assistant]). */
     var assistant: String
         get() = prefs.getString("banddroid.assistant", Assistant.OVERLAY.key) ?: Assistant.OVERLAY.key
         set(value) = prefs.edit().putString("banddroid.assistant", value).apply()
 
-    /** BandDroid: the index pinch with the mouse on: "click" (its gestures, Mouse mode) or "drag" (a mouse button: hold to drag or select). */
+    /**
+     * BandDroid: the index pinch with the mouse on: "drag" (Touch: a finger on the screen while
+     * pinched, so it clicks, scrolls, drags and selects) or "click" (its gestures, Mouse mode).
+     */
     var mouseIndex: String
-        get() = prefs.getString("banddroid.mouse_index", "click") ?: "click"
+        get() = prefs.getString("banddroid.mouse_index", "drag") ?: "drag"
         set(value) = prefs.edit().putString("banddroid.mouse_index", value).apply()
 
     /** BandDroid: holding the middle pinch with the mouse on: "none", "clutch" (the cursor stays put) or "scroll" (the arm scrolls). */

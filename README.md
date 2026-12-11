@@ -37,8 +37,8 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
 - **Mouse mode gestures** (Gestures › Mouse mode): while the mouse is on, each gesture is a
   mouse action (click, double click, long press, scroll at the cursor), any other action, As
   usual or Nothing. Pinch dials, drags and Draw are off meanwhile.
-- **Index pinch as a mouse button** (option): press is finger down, release is finger up, so a
-  quick pinch clicks, holding still selects, and moving drags.
+- **Index pinch as Touch** (default): like a finger on the screen, pinch to click, pinch and move
+  to scroll or drag, hold still to select. Or Gestures, for the Mouse mode layer's actions.
 - **Middle hold** (option): clutch (the cursor stays put while you move your arm) or scroll with
   the arm.
 - Band ticks on clicks and a bump at the screen's edges.
@@ -65,6 +65,8 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
 - **Battery saver**: with the controls off by gesture, the band stops sending motion and is
   polled less; the on/off gesture still works.
 - **Band battery use**: drain per hour with the controls on, off with the saver, and off without.
+- **Rest while charging**: on the charger the controls go off and the band goes quiet; lifted, it
+  all comes back within about 20 s.
 
 **Look and app**
 - **Dark mode**, with a sun/moon switch on Home, and BandDroid's own **Settings** screen.
