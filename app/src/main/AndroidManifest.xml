@@ -96,6 +96,7 @@
         <activity android:name=".BandProfilesActivity" android:exported="false" />
         <activity android:name=".BandControlActivity" android:exported="false" />
         <activity android:name=".CallsActivity" android:exported="false" />
+        <activity android:name=".MouseLayerActivity" android:exported="false" />
         <activity android:name=".HandwritingActivity" android:exported="false" />
         <!-- BandDroid -->
         <activity

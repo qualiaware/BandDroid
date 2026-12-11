@@ -2,7 +2,11 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
-## 0.6.1 (unreleased)
+## 0.6.2 (unreleased)
+
+- Fix: Gestures › Mouse mode crashed (its screen wasn't in the manifest).
+
+## 0.6.1
 
 - Settings: BandDroid's own options moved out of Setup to their own screen (the sliders icon
   top right on Home), each with a short line and its choices under it: Buzzes, Double tap
