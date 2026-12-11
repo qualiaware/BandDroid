@@ -48,6 +48,36 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
         get() = prefs.getString("banddroid.band_color", "black") ?: "black"
         set(value) = prefs.edit().putString("banddroid.band_color", value).apply()
 
+    /** BandDroid: how the Voice assistant action calls it up (see [Assistant]). */
+    var assistant: String
+        get() = prefs.getString("banddroid.assistant", Assistant.OVERLAY.key) ?: Assistant.OVERLAY.key
+        set(value) = prefs.edit().putString("banddroid.assistant", value).apply()
+
+    /** BandDroid: the index pinch with the mouse on: "click" (its gestures, Mouse mode) or "drag" (a mouse button: hold to drag or select). */
+    var mouseIndex: String
+        get() = prefs.getString("banddroid.mouse_index", "click") ?: "click"
+        set(value) = prefs.edit().putString("banddroid.mouse_index", value).apply()
+
+    /** BandDroid: holding the middle pinch with the mouse on: "none", "clutch" (the cursor stays put) or "scroll" (the arm scrolls). */
+    var mouseMiddle: String
+        get() = prefs.getString("banddroid.mouse_middle", "none") ?: "none"
+        set(value) = prefs.edit().putString("banddroid.mouse_middle", value).apply()
+
+    /** BandDroid: the cursor's speed, dp per degree of forearm turn. */
+    var mouseSpeed: Float
+        get() = prefs.getFloat("banddroid.mouse_speed", 12f)
+        set(value) = prefs.edit().putFloat("banddroid.mouse_speed", value).apply()
+
+    /** BandDroid: 0 responsive … 1 steady (Band Lab's steadiness). */
+    var mouseSteady: Float
+        get() = prefs.getFloat("banddroid.mouse_steady", .5f)
+        set(value) = prefs.edit().putFloat("banddroid.mouse_steady", value).apply()
+
+    /** BandDroid: a tick on the band on every pinch, and a bump at the screen's edges. */
+    var mouseTicks: Boolean
+        get() = prefs.getBoolean("banddroid.mouse_ticks", true)
+        set(value) = prefs.edit().putBoolean("banddroid.mouse_ticks", value).apply()
+
     /**
      * BandDroid: how a thumb swipe (and the mouse's scroll) moves the screen: "page" (Air
      * Gestures' long swipe), "step" (a short slow drag that stops where it ends) or "flick" (a
@@ -129,11 +159,20 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
         prefs.edit().putString("mouse.${gesture.key}", id).apply()
 
     /**
+     * BandDroid: gestures the mouse's pinches use as they are (the index as a button, the middle
+     * hold as clutch or scroll): nothing else runs on them, band controls included.
+     */
+    fun mouseButtons(): Set<String> = buildSet {
+        if (mouseIndex == "drag") addAll(listOf(Gesture.INDEX_TAP, Gesture.INDEX_DOUBLE, Gesture.INDEX_TRIPLE, Gesture.INDEX_HOLD).map { it.key })
+        if (mouseMiddle != "none") add(Gesture.MIDDLE_HOLD.key)
+    }
+
+    /**
      * BandDroid: while the mouse is on, the gestures it takes over, for every profile (the
      * overlay): its own actions, Nothing as no action; As usual left out. Drags do nothing then.
      */
     fun mouseOverlay(): Map<String, String> = Gesture.entries.mapNotNull { gesture ->
-        val id = if (gesture.drag) Mappings.NOTHING else mouseActionId(gesture)
+        val id = if (gesture.drag || gesture.key in mouseButtons()) Mappings.NOTHING else mouseActionId(gesture)
         when (id) {
             Mappings.AS_USUAL -> null
             Mappings.NOTHING -> gesture.key to Action.NONE.id
@@ -158,6 +197,7 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
         (if (!all && Mouse.on) mouseOverlay() else emptyMap()) +
             (if (!all && Bands.writer(context) == slot) WriteService.instance?.toggleOverlay().orEmpty() else emptyMap()),
         noDials = !all && Mouse.on,
+        freeBand = if (!all && Mouse.on) mouseButtons() else emptySet(),
     ))
 
     /**

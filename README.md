@@ -20,35 +20,62 @@ you trust it with anything important. Commits Claude made carry a `Co-Authored-B
 The Air Gestures code BandDroid is built on is 896kb's and its contributors' work, not mine or
 Claude's.
 
-## What BandDroid adds
+## Why a fork
 
-Planned, in rough order:
+Air Gestures is excellent, and its last release (0.9.31) came out on October 30, 2026. I wanted
+things it doesn't do yet: a mouse driven by the band, a buzz per app, a battery saver, dark mode,
+gestures for the lock screen. Rather than wait or ask for all of it, BandDroid builds them on top
+of Air Gestures, follows its releases, and offers back whatever makes sense upstream.
 
-- [x] **Dark mode**, following the system setting
-- [x] **Battery saver while controls are off**: with the controls switched off by gesture (the
-      band still connected), the band stops streaming motion and is polled less; gestures keep
-      coming, so the on/off gesture still works. Settings shows the band's drain per hour with the
-      controls on, off with the saver, and off without it
-- [x] **App icons**: Nebula Buddy (default) or Band Buddy, picked in Settings
-- [x] **Buzzes**: a buzz for each app (built-in patterns, ones you tap out yourself, Off, or
-      Same as phone: the vibration the app's notification asks the phone for), and a call buzz
-      that repeats until you answer
-- [x] **Light/dark switch** in the top right of Home (hold it to follow the phone again), and
-      the band on Home in black or sand
-- [x] **Phone locked profile**: gestures just for the lock screen, with Wake the screen and
-      Lock the screen actions
-- [ ] **Haptic time**: a gesture buzzes out the time (hours, then tens of minutes)
-- [x] **Air mouse**: a gesture turns on a cursor moved by your forearm; tap to click, swipe to
-      scroll. Ported from [Band Lab](https://github.com/qualiaware/BandLab)
-- [x] **Thumb double tap** as a gesture you can map
-- [x] **Mouse mode gestures**: their own layer while the mouse is on, each one a mouse action,
-      As usual or Nothing
-- [x] **Double tap wait**: a slower double tap no longer also runs the single tap
-- [x] **Scrolling options**: thumb swipes as a page, a step or a flick, and a pinch dial or
-      slider that scrolls along with your hand
+## How BandDroid differs from Air Gestures
+
+This list is kept up to date with every change. Version by version: [CHANGELOG-BANDDROID.md](CHANGELOG-BANDDROID.md).
+
+**Mouse**
+- **Air mouse**: a gesture (the *Mouse on or off* action) shows a cursor over every app, moved
+  by your forearm (Band Lab's pointer, from kinesis). Speed and steadiness in Settings.
+- **Mouse mode gestures** (Gestures › Mouse mode): while the mouse is on, each gesture is a
+  mouse action (click, double click, long press, scroll at the cursor), any other action, As
+  usual or Nothing. Pinch dials, drags and Draw are off meanwhile.
+- **Index pinch as a mouse button** (option): press is finger down, release is finger up, so a
+  quick pinch clicks, holding still selects, and moving drags.
+- **Middle hold** (option): clutch (the cursor stays put while you move your arm) or scroll with
+  the arm.
+- Band ticks on clicks and a bump at the screen's edges.
+
+**Gestures**
+- **Thumb double tap**, Meta's Meta AI gesture, as a gesture to map.
+- **Double tap wait**: Air Gestures waited 0.4 s for a double tap, so a slightly slow one also
+  ran the single tap's action. Quick, Normal (0.5 s, default) or Relaxed.
+- **Phone locked profile**: add "Phone locked" to a profile like an app; its gestures apply on
+  the lock screen. New actions **Wake the screen** (like double-tap to wake) and **Lock the
+  screen**.
+- **Voice assistant** that can call up the Gemini overlay, not only the Google app: several
+  methods to try in Settings.
+- **Scrolling**: thumb swipes as a Page (as before), a Step or a Flick, and **Scroll (follows
+  you)** for pinch dials and sliders, which keeps a finger on the screen so the page moves with
+  your hand.
+
+**Buzzes**
+- A buzz **per app**: built-in patterns, Same as phone (the vibration the app's notification asks
+  the phone for), Off, or **your own**, tapped out on a pad.
+- **Calls** buzz until you answer.
+
+**Battery**
+- **Battery saver**: with the controls off by gesture, the band stops sending motion and is
+  polled less; the on/off gesture still works.
+- **Band battery use**: drain per hour with the controls on, off with the saver, and off without.
+
+**Look and app**
+- **Dark mode**, with a sun/moon switch on Home, and BandDroid's own **Settings** screen.
+- **Icons**: Nebula Buddy or Band Buddy. The band on Home in black or sand.
+- **One app ID** (`cc.qualia.banddroid`), installs beside Air Gestures; updates from GitHub
+  Releases instead of the 896 Store. The launcher icon always opens Home.
 
 Everything else is Air Gestures: profiles per app, screen taps and swipes, the dial, sequences,
 automation broadcasts, handwriting, firmware updates, two bands.
+
+**Planned**: haptic time (a gesture buzzes out the time); the air mouse on the Xreal Aura.
 
 ## Install
 

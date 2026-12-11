@@ -13,14 +13,17 @@ class SettingsActivity : Screen() {
     private lateinit var look: LinearLayout
     private lateinit var gestures: LinearLayout
     private lateinit var battery: LinearLayout
+    private lateinit var mouse: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         look = column(gap = 22f)
         gestures = column(gap = 22f)
         battery = column(gap = 22f)
+        mouse = column(gap = 22f)
         show(pageColumn().apply {
             addView(card("Gestures", gestures))
+            addView(card("Mouse", mouse))
             addView(card("Battery", battery))
             addView(card("Look", look))
         }, title = "Settings")
@@ -37,6 +40,17 @@ class SettingsActivity : Screen() {
         gestures.removeAllViews()
         gestures.addView(navRow(R.drawable.ic_activity, "Buzzes", detail = Buzz.label(this, Buzz.defaultChoice(this))) { open<BuzzesActivity>() })
         gestures.addView(option(
+            "Voice assistant",
+            "How the Voice assistant action calls Gemini. Try each, keep what works",
+            column(gap = 10f).apply {
+                addView(choices(Assistant.entries.take(2).map { it.label to it }, { it.key == prefs.assistant }) { prefs.assistant = it.key })
+                addView(choices(Assistant.entries.drop(2).map { it.label to it }, { it.key == prefs.assistant }) { prefs.assistant = it.key })
+                addView(pill("Try it", R.drawable.ic_mic) {
+                    Assistant.of(prefs.assistant).run(context)?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
+                }.first)
+            },
+        ))
+        gestures.addView(option(
             "Double tap wait",
             "Go longer if a double tap also does the single tap's action",
             choices(listOf("Quick" to .4f, "Normal" to .5f, "Relaxed" to .65f), { kotlin.math.abs(it - prefs.doubleWait) < .01f }) { seconds ->
@@ -48,6 +62,46 @@ class SettingsActivity : Screen() {
             "Page: a long swipe · Step: a short nudge · Flick: keeps going",
             choices(SwipeStyle.entries.map { it.label to it }, { it.key == prefs.swipeStyle }) { prefs.swipeStyle = it.key },
         ))
+
+        mouse.removeAllViews()
+        val changed = { Mouse.refresh(this) }
+        mouse.addView(option(
+            "Index pinch",
+            "Hold to drag: a pinch is a mouse button. Hold still to select, move to drag",
+            choices(listOf("Tap to click" to "click", "Hold to drag" to "drag"), { it == prefs.mouseIndex }) {
+                prefs.mouseIndex = it
+                changed()
+            },
+        ))
+        mouse.addView(option(
+            "Middle hold",
+            "Clutch: the cursor stays put while you move your arm. Scroll: your arm scrolls",
+            choices(listOf("Nothing" to "none", "Clutch" to "clutch", "Scroll" to "scroll"), { it == prefs.mouseMiddle }) {
+                prefs.mouseMiddle = it
+                changed()
+            },
+        ))
+        mouse.addView(option(
+            "Speed",
+            null,
+            choices(listOf("Slow" to 8f, "Normal" to 12f, "Fast" to 18f), { kotlin.math.abs(it - prefs.mouseSpeed) < .01f }) {
+                prefs.mouseSpeed = it
+                changed()
+            },
+        ))
+        mouse.addView(option(
+            "Steadiness",
+            "Steadier holds the cursor still better; responsive follows small moves",
+            choices(listOf("Responsive" to .2f, "Balanced" to .5f, "Steady" to .8f), { kotlin.math.abs(it - prefs.mouseSteady) < .01f }) {
+                BandService.instance?.setPointerFeel(it) ?: run { prefs.mouseSteady = it }
+            },
+        ))
+        mouse.addView(option(
+            "Band ticks",
+            "A tick on each click, a bump at the screen's edges",
+            choices(listOf("Off" to false, "On" to true), { it == prefs.mouseTicks }) { prefs.mouseTicks = it },
+        ))
+        mouse.addView(navRow(R.drawable.ic_mouse_pointer_click, "Mouse mode gestures", detail = null) { open<MouseLayerActivity>() })
 
         battery.removeAllViews()
         battery.addView(option(

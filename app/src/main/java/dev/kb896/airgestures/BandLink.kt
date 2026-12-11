@@ -98,6 +98,7 @@ class BandLink(
         publishStatus()
     }
 
+    fun setPointerFeel(steadiness: Float) = synchronized(lock) { if (handle != 0L) Bridge.setPointerFeel(handle, steadiness.toDouble(), 1.6) }
     fun setDoubleWait(seconds: Float) = synchronized(lock) { if (handle != 0L) Bridge.setDoubleWait(handle, seconds.toDouble()) }
     /** BandDroid: the air mouse. */
     fun setMouse(on: Boolean) = synchronized(lock) { if (handle != 0L) Bridge.setMouse(handle, on) }
@@ -420,6 +421,7 @@ class BandLink(
                 Bridge.setMotionSaver(handle, prefs.motionSaver)
                 Bridge.setMouse(handle, Mouse.on)
                 Bridge.setDoubleWait(handle, prefs.doubleWait.toDouble())
+                Bridge.setPointerFeel(handle, prefs.mouseSteady.toDouble(), 1.6)
                 Bridge.setForeground(handle, Profiles.foreground ?: "")
                 Bridge.setInCall(handle, CallWatch.inCall)
                 Bridge.setPractice(handle, practice)

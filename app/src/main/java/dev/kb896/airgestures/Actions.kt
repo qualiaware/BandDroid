@@ -266,11 +266,14 @@ class Actions(
         else -> 0
     }
 
-    /** The default assistant: the voice command screen, else the assist app. */
+    /**
+     * The default assistant. BandDroid: by Settings' method ([Assistant]); the overlay falls back
+     * to Air Gestures' voice command screen when the phone doesn't allow it.
+     */
     private fun assistant(): String? {
-        val touch = TouchService.instance ?: return "the voice assistant needs screen gestures (Setup)"
-        if (touch.startFromBackground(Intent(Intent.ACTION_VOICE_COMMAND))) return null
-        return if (touch.startFromBackground(Intent(Intent.ACTION_ASSIST))) null else "no voice assistant answered"
+        val method = Assistant.of(Prefs(context).assistant)
+        val failed = method.run(context) ?: return null
+        return if (method == Assistant.OVERLAY) Assistant.VOICE.run(context) else failed
     }
 
     /** The newest notification the user could swipe away (see [Notes.newest]). */

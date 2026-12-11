@@ -33,6 +33,8 @@ object Bridge {
     @JvmStatic external fun playPattern(handle: Long, pattern: String, force: Boolean): ByteArray
     /** BandDroid: how long a single tap waits for its double tap, seconds. */
     @JvmStatic external fun setDoubleWait(handle: Long, seconds: Double)
+    /** BandDroid: the pointer's steadiness (0–1) and boost. */
+    @JvmStatic external fun setPointerFeel(handle: Long, steadiness: Double, boost: Double)
     /** BandDroid: the air mouse on or off. */
     @JvmStatic external fun setMouse(handle: Long, on: Boolean)
     /** BandDroid: the pointer's movement since the last call: [right, up] in degrees. */

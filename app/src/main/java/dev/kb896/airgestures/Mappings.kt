@@ -44,6 +44,8 @@ object Mappings {
         val overlay: Map<String, String> = emptyMap(),
         /** BandDroid: no pinch dials or drag sliders (the mouse is on: a held pinch is its own). */
         val noDials: Boolean = false,
+        /** BandDroid: gestures no band control may hold, Controls on/off included (the mouse's own pinches). */
+        val freeBand: Set<String> = emptySet(),
     )
 
     /**
@@ -142,8 +144,10 @@ object Mappings {
             put("picked", index(list.picked).coerceAtLeast(0))
             put("apps", JSONObject(list.apps.mapValues { index(it.value) }.filterValues { it >= 0 }))
             // The overlay beats the band controls on its gestures too (Controls on/off stays: a way to turn them off).
-            val band = input.band.at.keys.filter { it != Builtin.CONTROLS && input.band[it]?.gesture?.key in input.overlay }
-                .fold(input.band) { controls, builtin -> controls.with(builtin, null) }
+            val band = input.band.at.keys.filter {
+                val key = input.band[it]?.gesture?.key
+                (it != Builtin.CONTROLS && key in input.overlay) || key in input.freeBand
+            }.fold(input.band) { controls, builtin -> controls.with(builtin, null) }
             put("band", band.toJson())
             put("calls", JSONObject(input.calls.filterValues { it != AS_USUAL }.mapValues { (key, id) -> if (id == NOTHING) "-" else named(id, key, CALLS) }))
             put("drawings", drawingsJson(input.drawings, null))

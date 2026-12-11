@@ -30,8 +30,19 @@ object Mouse {
     private var cursor: CursorView? = null
     private var x = 0f
     private var y = 0f
-    /** Pixels the cursor moves per degree the forearm turns (Setup could tune it later). */
+    /** Pixels the cursor moves per degree the forearm turns (Settings › Mouse › Speed). */
     private var perDegree = 0f
+    /** Up and down count this much more than left and right: arms move less easily up and down (Band Lab). */
+    private const val VERTICAL = 1.2f
+    /** Arm scroll: pixels the content moves per degree, at Normal speed. */
+    private const val SCROLL_PER_DEGREE = 2.2f
+    /** The middle pinch is held, as clutch or scroll. */
+    private var middleHeld = false
+    /** The index pinch holds the virtual finger down (Hold to drag). */
+    private var dragging = false
+    /** The cursor was at an edge last frame (one bump per arrival). */
+    private var atEdge = false
+    private var prefs: Prefs? = null
 
     /** The action: on if off, off if on. A reason when it can't. */
     fun toggle(context: Context): String? {
@@ -44,7 +55,12 @@ object Mouse {
         val bounds = touch.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
         x = bounds.exactCenterX()
         y = bounds.exactCenterY()
-        perDegree = 12f * touch.resources.displayMetrics.density
+        val settings = Prefs(touch)
+        prefs = settings
+        perDegree = settings.mouseSpeed * touch.resources.displayMetrics.density
+        middleHeld = false
+        dragging = false
+        atEdge = false
         val view = CursorView(touch)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -73,6 +89,9 @@ object Mouse {
     fun stop() {
         if (!on) return
         on = false
+        if (dragging || VirtualFinger.isDown) VirtualFinger.up()
+        dragging = false
+        middleHeld = false
         main.removeCallbacks(frame)
         BandService.instance?.setMouse(false)
         BandService.instance?.remap() // the gestures go back to the profiles
@@ -94,11 +113,26 @@ object Mouse {
                 return
             }
             val (dx, dy) = service.takePointer()
-            if (dx != 0.0 || dy != 0.0) {
-                val bounds = touch.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
-                x = (x + (dx * perDegree).toFloat()).coerceIn(0f, bounds.width() - 1f)
-                y = (y - (dy * perDegree).toFloat()).coerceIn(0f, bounds.height() - 1f)
-                place()
+            val mode = prefs?.mouseMiddle
+            when {
+                dx == 0.0 && dy == 0.0 -> Unit
+                // Clutch: the arm moves, the cursor stays where it is.
+                middleHeld && mode == "clutch" -> Unit
+                // Arm scroll: up and down scroll what's under the cursor; the cursor stays.
+                middleHeld && mode == "scroll" -> ScrollFollow.drag((-dy * SCROLL_PER_DEGREE * perDegree / 12f).toFloat())
+                else -> {
+                    val bounds = touch.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
+                    val nx = x + (dx * perDegree).toFloat()
+                    val ny = y - (dy * perDegree * VERTICAL).toFloat()
+                    x = nx.coerceIn(0f, bounds.width() - 1f)
+                    y = ny.coerceIn(0f, bounds.height() - 1f)
+                    // A bump when the cursor meets an edge.
+                    val edge = nx != x || ny != y
+                    if (edge && !atEdge && prefs?.mouseTicks == true) service.mouseBump()
+                    atEdge = edge
+                    place()
+                    if (dragging) VirtualFinger.moveTo(x, y)
+                }
             }
             main.postDelayed(this, 16)
         }
@@ -110,6 +144,42 @@ object Mouse {
         params.x = x.toInt()
         params.y = y.toInt()
         runCatching { view.context.getSystemService(WindowManager::class.java).updateViewLayout(view, params) }
+    }
+
+    /**
+     * A pinch pressed or let go (the bridge's raw press and release). With Hold to drag, the
+     * index is a mouse button: a finger down at the cursor until it lets go. The middle starts
+     * and ends clutch or the arm scroll.
+     */
+    fun button(finger: String, down: Boolean) {
+        if (!on) return
+        val settings = prefs ?: return
+        when (finger) {
+            "index" -> if (settings.mouseIndex == "drag") {
+                if (down) {
+                    dragging = true
+                    VirtualFinger.down(x, y)
+                    if (settings.mouseTicks) BandService.instance?.mouseTick()
+                    cursor?.pulse()
+                } else if (dragging) {
+                    dragging = false
+                    VirtualFinger.up()
+                }
+            }
+            "middle" -> if (settings.mouseMiddle != "none") {
+                middleHeld = down
+                if (!down && settings.mouseMiddle == "scroll") ScrollFollow.release()
+                cursor?.alpha = if (down) .5f else 1f
+            }
+        }
+    }
+
+    /** Settings changed: speed and feel now, and the gestures the pinches take (a remap). */
+    fun refresh(context: Context) {
+        val settings = Prefs(context)
+        prefs = settings
+        perDegree = settings.mouseSpeed * context.resources.displayMetrics.density
+        if (on) BandService.instance?.remap()
     }
 
     /** A mouse action from the Mouse mode layer ([Action.mouseOnly]); a reason when it can't. */
@@ -141,7 +211,7 @@ object Mouse {
 
     private fun click(touch: TouchService) {
         touch.pressAt(x, y)
-        BandService.instance?.mouseTick()
+        if (prefs?.mouseTicks != false) BandService.instance?.mouseTick()
         cursor?.pulse()
     }
 

@@ -98,6 +98,8 @@ pub struct Connection {
     pointer: pointer::AirPointer,
     /// Pointer movement not yet taken by the app, degrees (right, up).
     mouse_pending: (f64, f64),
+    /// The index and middle pinches held right now, from the band's raw press and release.
+    mouse_buttons: [bool; 2],
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -183,6 +185,7 @@ impl Connection {
             mouse: false,
             pointer: pointer::AirPointer::default(),
             mouse_pending: (0.0, 0.0),
+            mouse_buttons: [false; 2],
         })
     }
 
@@ -256,6 +259,7 @@ impl Connection {
         if on != self.mouse {
             self.pointer.reset();
             self.mouse_pending = (0.0, 0.0);
+            self.mouse_buttons = [false; 2];
         }
         self.mouse = on;
     }
@@ -263,6 +267,13 @@ impl Connection {
     /// BandDroid: how long a single tap waits for its double tap, seconds.
     pub fn set_double_wait(&mut self, seconds: f64) {
         self.controls.set_double_wait(seconds);
+    }
+
+    /// BandDroid: the pointer's feel: `steadiness` 0 (responsive) … 1 (steady), `boost` the
+    /// most a quick move multiplies the speed by.
+    pub fn set_pointer_feel(&mut self, steadiness: f64, boost: f64) {
+        if steadiness.is_finite() { self.pointer.steadiness = steadiness.clamp(0.0, 1.0); }
+        if boost.is_finite() { self.pointer.boost = boost.clamp(1.0, 3.0); }
     }
 
     /// BandDroid: the pointer's movement since the last call, degrees (right, up).
@@ -1002,7 +1013,32 @@ impl Connection {
                         self.mouse_pending.1 += y;
                     }
                 }
-                Event::Gesture(_) => self.pointer.guard_click(),
+                // A pinch pressed or let go, as it happens (the gestures come later, named on
+                // release): `@mouse index down` / `@mouse middle up` for the app's mouse button,
+                // clutch and scroll (Band Lab's reading of press and release).
+                Event::Gesture(message) if !message.synthetic => {
+                    let pressed = message.action == "press" || message.derived_action == "buttonPress";
+                    let released = message.action == "release"
+                        || message.derived_action == "buttonRelease"
+                        || message.derived_action == "buttonHoldRelease";
+                    let slot = match message.finger.as_str() {
+                        "index" => Some(0),
+                        "middle" => Some(1),
+                        _ => None,
+                    };
+                    if let Some(slot) = slot
+                        && (pressed || released)
+                        && self.mouse_buttons[slot] != pressed
+                    {
+                        self.mouse_buttons[slot] = pressed;
+                        self.pointer.guard_click();
+                        self.actions.push(format!(
+                            "@mouse {} {}",
+                            if slot == 0 { "index" } else { "middle" },
+                            if pressed { "down" } else { "up" }
+                        ));
+                    }
+                }
                 _ => {}
             }
         }

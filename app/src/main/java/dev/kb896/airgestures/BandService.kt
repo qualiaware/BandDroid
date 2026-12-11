@@ -149,6 +149,12 @@ class BandService : Service() {
     /** Whether every band's controls are off (none kept: as stored). */
     fun allPaused() = all().all { it.prefs.paused }
 
+    /** BandDroid: the pointer's steadiness, for every band. */
+    fun setPointerFeel(steadiness: Float) {
+        Prefs(this).mouseSteady = steadiness
+        all().forEach { it.link.setPointerFeel(steadiness) }
+    }
+
     /** BandDroid: the double tap wait, for every band. */
     fun setDoubleWait(seconds: Float) {
         Prefs(this).doubleWait = seconds
@@ -164,6 +170,8 @@ class BandService : Service() {
         return x to y
     }
     fun mouseTick() = all().firstOrNull { it.connected && it.prefs.bandVibration }?.link?.playPattern("30:170:0", force = false)
+    /** BandDroid: the cursor met a screen edge. */
+    fun mouseBump() = all().firstOrNull { it.connected && it.prefs.bandVibration }?.link?.playPattern("45:120:0", force = false)
 
     /** BandDroid: the battery saver, for every band. */
     fun setMotionSaver(on: Boolean) {
@@ -541,6 +549,8 @@ class BandService : Service() {
                     )?.let(::onLog)
                     "palm" -> palm = Palm.of(rest)?.key
                     "gesture" -> practice?.gesture(rest)
+                    // BandDroid: a pinch pressed or let go while the mouse is on.
+                    "mouse" -> rest.split(' ').takeIf { it.size == 2 }?.let { (finger, state) -> Mouse.button(finger, state == "down") }
                     "practiced" -> practice?.action(rest)
                     "field-gesture" -> field?.gesture(rest)
                     "field" -> if (rest == "off") field?.ended()

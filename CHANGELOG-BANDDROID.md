@@ -2,11 +2,39 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
-## 0.6.2 (unreleased)
+## 0.7.0, the first release
+
+Based on Air Gestures 0.9.31. Everything BandDroid adds or changes:
+
+- **Air mouse**: a cursor over every app, moved by your forearm, turned on and off by a gesture
+  (the Mouse on or off action). Its own gesture layer while it's on (Gestures › Mouse mode):
+  click, double click, long press and scroll at the cursor, or As usual or Nothing per gesture.
+  Options: the index pinch as a real mouse button (hold to select or drag), middle hold as
+  clutch or arm scroll, speed, steadiness, band ticks. Draw, pinch dials and drags are off while
+  it's on.
+- **Thumb double tap** as a gesture.
+- **Double tap wait**: a slightly slow double tap no longer also runs the single tap (0.5 s by
+  default instead of 0.4 s; Quick, Normal, Relaxed).
+- **Phone locked profile**, and **Wake the screen** and **Lock the screen** actions.
+- **Voice assistant** methods to bring up Gemini's overlay (Settings › Voice assistant, with Try).
+- **Scrolling**: thumb swipes as Page, Step or Flick; **Scroll (follows you)** for pinch dials
+  and sliders.
+- **Buzzes**: per app (built-in, Same as phone, Off, your own tapped-out patterns), and calls that
+  buzz until answered.
+- **Battery saver** with the controls off, and **Band battery use** per mode.
+- **Dark mode** with a sun/moon switch, BandDroid's own **Settings** screen, **app icons**
+  (Nebula Buddy, Band Buddy), band colour on Home.
+- Its own app ID and update source (GitHub Releases), so it installs beside Air Gestures.
+  Backups and keys move across: Air Gestures' Setup › Back up settings / Export, then
+  BandDroid's Restore settings / Import.
+
+## Test builds before 0.7.0
+
+### 0.6.2 (unreleased)
 
 - Fix: Gestures › Mouse mode crashed (its screen wasn't in the manifest).
 
-## 0.6.1
+### 0.6.1
 
 - Settings: BandDroid's own options moved out of Setup to their own screen (the sliders icon
   top right on Home), each with a short line and its choices under it: Buzzes, Double tap
@@ -14,7 +42,7 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
   to setting up.
 - Shorter notes on the Buzzes and Mouse mode screens.
 
-## 0.6.0
+### 0.6.0
 
 - Thumb swipe scrolling (Setup): Page (as before), Step (a short slow nudge that stops where
   it ends) or Flick (a quick flick that keeps going), for the swipe actions and the mouse's
@@ -23,7 +51,7 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
   screen between steps, so the content follows the turn or the hand, and lifts slowly when
   you stop.
 
-## 0.5.0
+### 0.5.0
 
 - Mouse mode layer (Gestures › Mouse mode): what each gesture does while the mouse is on, in
   every profile: Click, Double click, Long press, Scroll (at the cursor), any other action, As
@@ -32,7 +60,7 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
 - Double tap wait (Setup): Quick 0.4 s, Normal 0.5 s (new default), Relaxed 0.65 s. Air
   Gestures waited 0.4 s, so a slightly slow double tap also ran the single tap's action.
 
-## 0.4.0
+### 0.4.0
 
 - Air mouse: the "Mouse on or off" action shows a cursor over every app, moved by the forearm
   (Band Lab's pointer, from kinesis). Index tap clicks, index double tap double-clicks, index
@@ -41,14 +69,14 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
 - Thumb double tap: a new gesture to map, Meta's Meta AI gesture. Also caught when the band
   sends it as its "ia" (assistant) action.
 
-## 0.3.0
+### 0.3.0
 
 - Phone locked: add it to a profile like an app (profile › Phone locked), and that profile's
   gestures apply while the phone is locked; unlocking goes back to the app in front.
 - New actions: Wake the screen (like double-tap to wake, to the lock screen) and Lock the
   screen (needs screen gestures on).
 
-## 0.2.0
+### 0.2.0
 
 - Buzzes (Setup › Buzzes): what the band plays per app (One buzz, Two buzzes, Three quick,
   Long, Heartbeat, Soft tap, Ring, your own, Off, or Same as phone) and while a call rings
@@ -58,7 +86,7 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
   the phone again.
 - Band colour (Setup): the band on Home in black or sand.
 
-## 0.1.0
+### 0.1.0
 
 - BandDroid: forked from Air Gestures 0.9.31 (`2bc05c3`), with its own app ID
   (`cc.qualia.banddroid`) so it installs beside Air Gestures.
