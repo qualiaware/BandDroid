@@ -24,10 +24,7 @@ class BuzzesActivity : Screen() {
         apps = column(gap = 2f)
         yours = column(gap = 2f)
         show(pageColumn().apply {
-            addView(note(
-                "What the band plays when a notification comes in, per app, and while the phone rings. " +
-                    "Same as phone plays the vibration the app's notification asks the phone for; nothing when the phone is on silent.",
-            ))
+            addView(note("What the band plays for each app and for calls. Picking one plays it."))
             addView(card("Every app", everyApp))
             addView(card("Phone calls", calls))
             addView(card("Apps", apps))
@@ -49,7 +46,7 @@ class BuzzesActivity : Screen() {
             }
         })
         if (!Prefs(this).notificationVibration) {
-            everyApp.addView(note("Notification vibration is off in Setup, so notifications don't buzz yet."))
+            everyApp.addView(note("Turn on Notification vibration in Setup first."))
         }
 
         calls.removeAllViews()
@@ -59,9 +56,7 @@ class BuzzesActivity : Screen() {
                 render()
             }
         })
-        calls.addView(note(
-            "Repeats until you answer, decline or it stops ringing. Phone calls only, and it needs Setup › Phone calls.",
-        ))
+        calls.addView(note("Repeats until you answer. Needs Setup › Phone calls."))
 
         apps.removeAllViews()
         val choices = Buzz.appChoices(this)

@@ -14,9 +14,9 @@ import java.io.File
  */
 object BatteryLog {
     enum class Mode(val key: String, val label: String) {
-        ON("on", "Controls on"),
-        SAVER("saver", "Off, saver"),
-        OFF("off", "Off, no saver"),
+        ON("on", "On"),
+        SAVER("saver", "Off + saver"),
+        OFF("off", "Off"),
         GONE("gone", "Disconnected"),
     }
 
@@ -75,12 +75,11 @@ object BatteryLog {
         }
     }
 
-    /** One line for Setup: "Controls on −2.1 %/h (5.2 h) · Off, saver −0.6 %/h (3.0 h)". */
+    /** One line for Settings: "On −2.1%/h (5 h) · Off + saver −0.6%/h (3 h)". */
     fun summary(context: Context, slot: Int): String {
         val rates = rates(context, slot)
-        if (rates.isEmpty()) return "No battery readings yet. Keep the band connected for a while."
-        return rates.joinToString(" · ") { "${it.mode.label} −%.1f %%/h (%.1f h)".format(it.percentPerHour, it.hours) } +
-            if (rates.all { it.hours < 1.5 }) ". Give each an hour or two before comparing." else ""
+        if (rates.isEmpty()) return "No readings yet"
+        return rates.joinToString(" · ") { "${it.mode.label} −%.1f%%/h (%.0f h)".format(it.percentPerHour, it.hours) }
     }
 
     private fun append(context: Context, slot: Int, entry: Entry) {

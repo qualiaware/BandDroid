@@ -107,6 +107,7 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".BuzzesActivity" android:exported="false" />
         <activity android:name=".BuzzEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".GestureActivity" android:exported="false" />

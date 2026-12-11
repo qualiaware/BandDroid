@@ -249,7 +249,18 @@ class MainActivity : Screen() {
             addView(Cb.text(context, 28f, R.font.geist_bold, Cb.INK_900, -.03f).apply { text = mark }, weighted())
             chip = FrameLayout(context)
             addView(chip)
-            // BandDroid: the light/dark switch, small, top right. Tap flips it; hold to follow the phone.
+            // BandDroid: Settings, then the light/dark switch, small, top right.
+            addView(android.widget.ImageButton(context).apply {
+                setImageResource(R.drawable.ic_sliders)
+                imageTintList = android.content.res.ColorStateList.valueOf(Cb.INK_500)
+                background = null
+                contentDescription = "Settings"
+                layoutParams = LinearLayout.LayoutParams(dpi(44f), dpi(44f))
+                setPadding(dpi(12f), dpi(12f), dpi(12f), dpi(12f))
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                setOnClickListener { startActivity(android.content.Intent(context, SettingsActivity::class.java)) }
+            })
+            // Tap flips light and dark; hold to follow the phone.
             addView(android.widget.ImageButton(context).apply {
                 val night = Cb.dark
                 setImageResource(if (night) R.drawable.ic_sun else R.drawable.ic_moon)

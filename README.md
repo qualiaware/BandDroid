@@ -27,9 +27,9 @@ Planned, in rough order:
 - [x] **Dark mode**, following the system setting
 - [x] **Battery saver while controls are off**: with the controls switched off by gesture (the
       band still connected), the band stops streaming motion and is polled less; gestures keep
-      coming, so the on/off gesture still works. Setup shows the band's drain per hour with the
+      coming, so the on/off gesture still works. Settings shows the band's drain per hour with the
       controls on, off with the saver, and off without it
-- [x] **App icons**: Nebula Buddy (default) or Band Buddy, picked in Setup
+- [x] **App icons**: Nebula Buddy (default) or Band Buddy, picked in Settings
 - [x] **Buzzes**: a buzz for each app (built-in patterns, ones you tap out yourself, Off, or
       Same as phone: the vibration the app's notification asks the phone for), and a call buzz
       that repeats until you answer

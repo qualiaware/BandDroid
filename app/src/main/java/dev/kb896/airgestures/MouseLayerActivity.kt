@@ -16,8 +16,7 @@ class MouseLayerActivity : GestureScreen() {
         rows = column()
         show(pageColumn().apply {
             addView(Cb.text(context, 13f, color = Cb.INK_500).apply {
-                text = "While the mouse is on, in every profile. As usual keeps what the gesture does in your profile: " +
-                    "leave the one that turns the mouse off As usual. Pinch dials, drags and Draw are off while it's on."
+                text = "While the mouse is on. As usual keeps your profile's action: leave your mouse on/off gesture As usual."
                 setLineSpacing(0f, 1.3f)
             })
             addView(card(null, rows))

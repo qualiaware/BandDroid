@@ -2,7 +2,15 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
-## 0.6.0 (unreleased)
+## 0.6.1 (unreleased)
+
+- Settings: BandDroid's own options moved out of Setup to their own screen (the sliders icon
+  top right on Home), each with a short line and its choices under it: Buzzes, Double tap
+  wait, Thumb swipes, Battery saver, Band battery use, App icon, Band colour. Setup is back
+  to setting up.
+- Shorter notes on the Buzzes and Mouse mode screens.
+
+## 0.6.0
 
 - Thumb swipe scrolling (Setup): Page (as before), Step (a short slow nudge that stops where
   it ends) or Flick (a quick flick that keeps going), for the swipe actions and the mouse's

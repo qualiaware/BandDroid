@@ -87,126 +87,14 @@ class SetupActivity : Screen() {
         val notifications = Prefs(this).notificationVibration
         bandVibration.addView(settingRow(
             "Notification vibration",
-            "Buzz the band for new phone notifications; needs notification access. Patterns per app below",
+            "Buzz the band for new phone notifications; needs notification access",
             onOff(notifications) { on ->
                 Prefs(this).notificationVibration = on
                 renderBandVibration()
                 render()
             },
         ))
-        // BandDroid: Buzzes, the patterns per app and for calls.
-        bandVibration.addView(navRow(R.drawable.ic_activity, "Buzzes", detail = Buzz.label(this, Buzz.defaultChoice(this))) {
-            open<BuzzesActivity>()
-        })
-        // BandDroid: the app icon.
-        val current = AppIcons.current(this)
-        bandVibration.addView(column(gap = 10f).apply {
-            addView(Cb.label(context, "App icon"))
-            addView(row(gap = 14f).apply {
-                for (icon in AppIcons.all) addView(column(gap = 6f).apply {
-                    gravity = android.view.Gravity.CENTER_HORIZONTAL
-                    val chosen = icon === current
-                    addView(android.widget.ImageView(context).apply {
-                        setImageResource(icon.mark)
-                        layoutParams = android.widget.LinearLayout.LayoutParams(dpi(56f), dpi(56f))
-                        alpha = if (chosen) 1f else .55f
-                    })
-                    addView(Cb.text(context, 12f, if (chosen) R.font.geist_semibold else R.font.geist_regular, if (chosen) Cb.INK_900 else Cb.INK_500).apply {
-                        text = icon.label
-                    })
-                    isClickable = true
-                    contentDescription = icon.label + if (chosen) ", chosen" else ""
-                    setOnClickListener {
-                        if (!chosen) {
-                            AppIcons.set(context, icon)
-                            renderBandVibration()
-                        }
-                    }
-                })
-            })
-            addView(Cb.text(context, 13f, color = Cb.INK_500).apply {
-                text = "Your launcher may take a few seconds to show the new icon."
-            })
-        })
-        // BandDroid: how long a single tap waits for its double.
-        val wait = Prefs(this).doubleWait
-        bandVibration.addView(settingRow(
-            "Double tap wait",
-            "How long a single tap waits in case it's a double. If a double tap also does the single tap's action, pick a longer one. " +
-                "Only fingers with a double tap set wait",
-            row(gap = 8f).apply {
-                for ((seconds, label) in listOf(0.4f to "Quick", 0.5f to "Normal", 0.65f to "Relaxed")) {
-                    val (view, shape) = pill(label) {
-                        BandService.instance?.setDoubleWait(seconds) ?: run { Prefs(context).doubleWait = seconds }
-                        renderBandVibration()
-                    }
-                    if (kotlin.math.abs(seconds - wait) < .01f) {
-                        shape.pressed = 1f
-                        view.setTypeface(Cb.font(context, R.font.geist_semibold))
-                    }
-                    addView(view)
-                }
-            },
-        ))
-        // BandDroid: how thumb swipes scroll.
-        val style = SwipeStyle.of(Prefs(this).swipeStyle)
-        bandVibration.addView(settingRow(
-            "Thumb swipe scrolling",
-            "For the swipe actions and the mouse's scroll. Page: a long swipe, as before. Step: a short nudge that stops where it ends. " +
-                "Flick: a quick flick that keeps going. To scroll along with your hand, set a pinch dial or slider to Scroll (follows you)",
-            row(gap = 8f).apply {
-                for (choice in SwipeStyle.entries) {
-                    val (view, shape) = pill(choice.label) {
-                        Prefs(context).swipeStyle = choice.key
-                        renderBandVibration()
-                    }
-                    if (choice == style) {
-                        shape.pressed = 1f
-                        view.setTypeface(Cb.font(context, R.font.geist_semibold))
-                    }
-                    addView(view)
-                }
-            },
-        ))
-        // BandDroid: the band's colour, for the picture on Home.
-        val color = Prefs(this).bandColor
-        bandVibration.addView(settingRow(
-            "Band colour",
-            "For the band on Home. The band doesn't say which it is",
-            row(gap = 8f).apply {
-                for ((key, label) in listOf("black" to "Black", "sand" to "Sand")) {
-                    val (view, shape) = pill(label) {
-                        Prefs(context).bandColor = key
-                        renderBandVibration()
-                    }
-                    if (key == color) {
-                        shape.pressed = 1f
-                        view.setTypeface(Cb.font(context, R.font.geist_semibold))
-                    }
-                    addView(view)
-                }
-            },
-        ))
-        // BandDroid: the battery saver and the log to judge it by.
-        bandVibration.addView(settingRow(
-            "Battery saver",
-            "While the controls are off, the band stops sending motion and is checked on less often. " +
-                "Gestures still come, so the on/off gesture works. With it on, keep that gesture palm down: " +
-                "the band can't tell palm up while saving",
-            onOff(Prefs(this).motionSaver) { on ->
-                BandService.instance?.setMotionSaver(on) ?: run { Prefs(this).motionSaver = on }
-                renderBandVibration()
-            },
-        ))
-        val slot = Bands.selected(this)
-        bandVibration.addView(settingRow(
-            "Band battery use",
-            BatteryLog.summary(this, slot),
-            pill("Reset") {
-                BatteryLog.clear(this, slot)
-                renderBandVibration()
-            }.first,
-        ))
+        // BandDroid: buzz patterns, the battery saver and the rest are in Settings (Home's top right).
     }
 
     private fun stepRow(step: Step) = row(gap = 12f).apply {
