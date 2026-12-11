@@ -56,7 +56,7 @@ class MainActivity : Screen() {
     /** With two bands: which one this page is about. */
     private lateinit var bandSwitch: FrameLayout
     /** With two bands: the profiles this band uses. */
-    private lateinit var bandProfiles: FrameLayout
+    private lateinit var bandProfiles: LinearLayout
     /** The band names the switch was last drawn with. */
     private var drawnBands: List<String>? = null
     /** The claim state the Setup row was last counted for. */
@@ -437,15 +437,19 @@ class MainActivity : Screen() {
         // BandDroid: Your bands, once there's more than one band to keep track of.
         val known = BandRegistry.all(this).size
         bandProfiles.visibility = if (two || known > 1) View.VISIBLE else View.GONE
-        if (two || known > 1) bandProfiles.addView(navRow(R.drawable.ic_bluetooth, "Your bands", detail = "$known known") {
-            open<BandsActivity>()
-        })
         if (two) {
             val mine = Bands.profiles(this, selected).profiles
             val detail = if (Bands.on(this, selected) == null) "All of them" else mine.joinToString(", ") { it.name }
             val wrist = Bands.wrist(this, selected)?.let { "Profiles on the $it wrist" } ?: "Profiles on this band"
             bandProfiles.addView(navRow(R.drawable.ic_layers, wrist, detail = detail) {
                 BandProfilesActivity.open(this, selected)
+            })
+        }
+        // BandDroid: Your bands, under the profiles.
+        if (two || known > 1) {
+            val connected = Bands.slots(this).count { BandService.stateOf(it).value.phase == Phase.CONNECTED }
+            bandProfiles.addView(navRow(R.drawable.ic_bluetooth, "Your bands", detail = "$connected connected") {
+                open<BandsActivity>()
             })
         }
     }
@@ -474,7 +478,7 @@ class MainActivity : Screen() {
         wristLeft = segment("Left") { setHand("left") }
         wristRight = segment("Right") { setHand("right") }
         addView(settingRow("Wrist", "Which arm the band is on", segmented(wristLeft, wristRight)))
-        bandProfiles = FrameLayout(context)
+        bandProfiles = column()
         addView(bandProfiles)
     }
 

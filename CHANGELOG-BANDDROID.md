@@ -2,6 +2,11 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.8.1
+
+- Home: Profiles on this wrist and Your bands no longer draw over each other; Your bands sits
+  underneath and shows how many bands are connected.
+
 ## 0.8.0
 
 - **Profiles follow the wrist**, not the band. Your choices so far carry over, and each wrist
