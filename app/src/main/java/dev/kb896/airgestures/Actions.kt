@@ -87,6 +87,8 @@ class Actions(
                 return screen(action).also { if (it == null && fromBand && action.startsWith("screen.swipe")) stepDetent() }
             "torch.toggle" -> return torch()
             "screen.wake" -> return wake()
+            "scroll.follow_forward" -> return ScrollFollow.step(forward = true)
+            "scroll.follow_back" -> return ScrollFollow.step(forward = false)
             "mouse.toggle" -> return Mouse.toggle(context)
             "mouse.click", "mouse.double", "mouse.press",
             "mouse.scroll_down", "mouse.scroll_up", "mouse.scroll_right", "mouse.scroll_left" -> return Mouse.act(action)

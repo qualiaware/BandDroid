@@ -72,15 +72,20 @@ class TouchService : AccessibilityService() {
     )?.activityInfo?.packageName
     override fun onInterrupt() = Unit
 
-    /** A finger moving up (content scrolls down) or down, over 40% of the screen's height. */
+    /**
+     * A finger moving up (content scrolls down) or down. BandDroid: by Setup's swipe style
+     * ([SwipeStyle]): Air Gestures' 40% of the screen, a short slow step, or a quick flick.
+     */
     fun swipe(up: Boolean) {
         val bounds = getSystemService(android.view.WindowManager::class.java).currentWindowMetrics.bounds
+        val style = SwipeStyle.of(Prefs(this).swipeStyle)
         val x = bounds.exactCenterX()
-        val (from, to) = bounds.height() * .7f to bounds.height() * .3f
+        val half = bounds.height() * style.reach / 2
+        val (from, to) = bounds.exactCenterY() + half to bounds.exactCenterY() - half
         stroke(Path().apply {
             moveTo(x, if (up) from else to)
             lineTo(x, if (up) to else from)
-        })
+        }, style.ms)
     }
 
     /**
@@ -90,11 +95,14 @@ class TouchService : AccessibilityService() {
     fun swipeSideways(left: Boolean) {
         val bounds = getSystemService(android.view.WindowManager::class.java).currentWindowMetrics.bounds
         val y = bounds.exactCenterY()
-        val (from, to) = bounds.width() * .75f to bounds.width() * .25f
+        val style = SwipeStyle.of(Prefs(this).swipeStyle)
+        // Page keeps Air Gestures' 50% of the width; the others as up and down.
+        val half = bounds.width() * (if (style == SwipeStyle.PAGE) .5f else style.reach) / 2
+        val (from, to) = bounds.exactCenterX() + half to bounds.exactCenterX() - half
         stroke(Path().apply {
             moveTo(if (left) from else to, y)
             lineTo(if (left) to else from, y)
-        })
+        }, style.ms)
     }
 
     /** A short press at a spot given as fractions of the screen ("Tap here"). */
@@ -118,12 +126,12 @@ class TouchService : AccessibilityService() {
     }
 
     /** BandDroid: a short drag from a point by (dx, dy) pixels: the mouse's scroll. */
-    fun dragFrom(x: Float, y: Float, dx: Float, dy: Float) {
+    fun dragFrom(x: Float, y: Float, dx: Float, dy: Float, ms: Long = 180) {
         dispatchGesture(
             GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(Path().apply {
                 moveTo(x, y)
                 lineTo(x + dx, y + dy)
-            }, 0, 180)).build(),
+            }, 0, ms)).build(),
             null,
             null,
         )
@@ -177,9 +185,9 @@ class TouchService : AccessibilityService() {
         if (!started) done?.invoke()
     }
 
-    private fun stroke(path: Path) {
+    private fun stroke(path: Path, ms: Long = 220) {
         dispatchGesture(
-            GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 220)).build(),
+            GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, ms)).build(),
             null,
             null,
         )

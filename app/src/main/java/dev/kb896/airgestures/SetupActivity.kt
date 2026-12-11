@@ -148,6 +148,26 @@ class SetupActivity : Screen() {
                 }
             },
         ))
+        // BandDroid: how thumb swipes scroll.
+        val style = SwipeStyle.of(Prefs(this).swipeStyle)
+        bandVibration.addView(settingRow(
+            "Thumb swipe scrolling",
+            "For the swipe actions and the mouse's scroll. Page: a long swipe, as before. Step: a short nudge that stops where it ends. " +
+                "Flick: a quick flick that keeps going. To scroll along with your hand, set a pinch dial or slider to Scroll (follows you)",
+            row(gap = 8f).apply {
+                for (choice in SwipeStyle.entries) {
+                    val (view, shape) = pill(choice.label) {
+                        Prefs(context).swipeStyle = choice.key
+                        renderBandVibration()
+                    }
+                    if (choice == style) {
+                        shape.pressed = 1f
+                        view.setTypeface(Cb.font(context, R.font.geist_semibold))
+                    }
+                    addView(view)
+                }
+            },
+        ))
         // BandDroid: the band's colour, for the picture on Home.
         val color = Prefs(this).bandColor
         bandVibration.addView(settingRow(

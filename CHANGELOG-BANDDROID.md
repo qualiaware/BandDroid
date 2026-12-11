@@ -2,7 +2,16 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
-## 0.5.0 (unreleased)
+## 0.6.0 (unreleased)
+
+- Thumb swipe scrolling (Setup): Page (as before), Step (a short slow nudge that stops where
+  it ends) or Flick (a quick flick that keeps going), for the swipe actions and the mouse's
+  scroll. The band reports a swipe and its direction, not how far the thumb moved.
+- Scroll (follows you): a new choice for pinch dials and drag sliders. The finger stays on the
+  screen between steps, so the content follows the turn or the hand, and lifts slowly when
+  you stop.
+
+## 0.5.0
 
 - Mouse mode layer (Gestures › Mouse mode): what each gesture does while the mouse is on, in
   every profile: Click, Double click, Long press, Scroll (at the cursor), any other action, As

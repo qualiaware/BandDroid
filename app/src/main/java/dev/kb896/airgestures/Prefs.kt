@@ -49,6 +49,15 @@ class Prefs(context: Context, val slot: Int = Bands.selected(context)) {
         set(value) = prefs.edit().putString("banddroid.band_color", value).apply()
 
     /**
+     * BandDroid: how a thumb swipe (and the mouse's scroll) moves the screen: "page" (Air
+     * Gestures' long swipe), "step" (a short slow drag that stops where it ends) or "flick" (a
+     * quick flick that keeps going).
+     */
+    var swipeStyle: String
+        get() = prefs.getString("banddroid.swipe_style", "page") ?: "page"
+        set(value) = prefs.edit().putString("banddroid.swipe_style", value).apply()
+
+    /**
      * BandDroid: how long a single tap waits for its double tap (seconds). Air Gestures used
      * 0.4; a slower double tap than that ran the single tap too.
      */

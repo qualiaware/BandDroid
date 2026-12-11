@@ -44,6 +44,8 @@ Planned, in rough order:
 - [x] **Mouse mode gestures**: their own layer while the mouse is on, each one a mouse action,
       As usual or Nothing
 - [x] **Double tap wait**: a slower double tap no longer also runs the single tap
+- [x] **Scrolling options**: thumb swipes as a page, a step or a flick, and a pinch dial or
+      slider that scrolls along with your hand
 
 Everything else is Air Gestures: profiles per app, screen taps and swipes, the dial, sequences,
 automation broadcasts, handwriting, firmware updates, two bands.

@@ -143,6 +143,11 @@ enum class DialChoice(val key: String, val label: String, val up: String, val do
     VOLUME("volume", "Volume", "volume.up", "volume.down", R.drawable.ic_volume_2),
     SEEK("seek", "Playback position", "dial.seek_forward", "dial.seek_back", R.drawable.ic_fast_forward),
     BRIGHTNESS("brightness", "Brightness", "brightness.up", "brightness.down", R.drawable.ic_sun),
+    /**
+     * BandDroid: each step drags the screen a little with the finger kept down, so the content
+     * follows the turn or the hand (see [ScrollFollow]).
+     */
+    FOLLOW("scroll", "Scroll (follows you)", "scroll.follow_forward", "scroll.follow_back", R.drawable.ic_chevrons_down),
     /** Each step moves the navigation focus (next / previous). */
     NAVIGATE("navigate", "Navigate", "nav.next", "nav.previous", R.drawable.ic_scan_line),
     /**

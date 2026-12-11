@@ -80,6 +80,9 @@ object Mouse {
         cursor = null
     }
 
+    /** Where the cursor points, while the mouse is on. */
+    fun position(): Pair<Float, Float>? = if (on) x to y else null
+
     /** About 60 times a second: the forearm's movement since the last frame moves the cursor. */
     private val frame = object : Runnable {
         override fun run() {
@@ -114,7 +117,9 @@ object Mouse {
         if (!on) return "the mouse is off"
         val touch = TouchService.instance ?: return "the mouse needs screen gestures on (Setup)"
         val bounds = touch.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
-        val scroll = bounds.height() * .25f
+        val style = SwipeStyle.of(Prefs(touch).swipeStyle)
+        val scroll = bounds.height() * (if (style == SwipeStyle.PAGE) .25f else style.reach)
+        val ms = style.ms
         when (id) {
             "mouse.click" -> click(touch)
             "mouse.double" -> {
@@ -126,10 +131,10 @@ object Mouse {
                 BandService.instance?.mouseTick()
             }
             // The finger drags the other way: Scroll down moves the content up.
-            "mouse.scroll_down" -> touch.dragFrom(x, y, 0f, -scroll)
-            "mouse.scroll_up" -> touch.dragFrom(x, y, 0f, scroll)
-            "mouse.scroll_right" -> touch.dragFrom(x, y, -scroll, 0f)
-            "mouse.scroll_left" -> touch.dragFrom(x, y, scroll, 0f)
+            "mouse.scroll_down" -> touch.dragFrom(x, y, 0f, -scroll, ms)
+            "mouse.scroll_up" -> touch.dragFrom(x, y, 0f, scroll, ms)
+            "mouse.scroll_right" -> touch.dragFrom(x, y, -scroll, 0f, ms)
+            "mouse.scroll_left" -> touch.dragFrom(x, y, scroll, 0f, ms)
         }
         return null
     }
