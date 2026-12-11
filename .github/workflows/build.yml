@@ -61,7 +61,7 @@ jobs:
       - name: Rust tests
         run: cd rust && cargo test
 
-      - name: Rust bridge
+      - name: Rust bridge (and the check that every native function is there)
         run: ./build-rust.sh
 
       # Every push: a signed APK (the same key as releases, so it installs over any build).
