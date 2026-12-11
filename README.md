@@ -120,6 +120,12 @@ GitHub Actions builds a signed APK on every push (under the run's artifacts) and
 release for a tag `vX.Y.Z`, once the repository has the secrets `KEYSTORE_BASE64`,
 `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Without them it only checks that it builds.
 
+## Versioning
+
+Versions stay below 1.0 until the project is declared stable. Small changes and fixes bump the
+patch (0.8.0 → 0.8.1); new features or larger changes bump the minor (0.8.x → 0.9.0, then
+0.10.0). Each release is listed in [CHANGELOG-BANDDROID.md](CHANGELOG-BANDDROID.md).
+
 ## Following upstream
 
     git remote add upstream https://gitlab.com/896kb/air-gestures-android.git
