@@ -68,6 +68,11 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
 - **Rest while charging**: on the charger the controls go off and the band goes quiet; lifted, it
   all comes back within about 20 s.
 
+**Notifications**
+- Each of the app's own notifications (low battery, charged, charge reminder, controls left off,
+  new version) can be switched off in Settings. The charge reminder and the controls-left-off
+  nudge are off by default.
+
 **Bands**
 - **Profiles follow the wrist**, not the band: whichever band is on your right wrist uses the
   right wrist's profiles.
