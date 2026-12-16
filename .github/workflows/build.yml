@@ -75,9 +75,12 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
         run: |
+          # Branch builds carry the version at the top of CHANGELOG-BANDDROID.md.
+          export RELEASE_TAG="v$(awk '/^## /{print $2; exit}' CHANGELOG-BANDDROID.md | tr -d ',')"
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::notice::No signing secrets yet: checked that it builds, but made no APK. Add KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD."
-            ./gradlew --no-daemon assembleDebug
+            echo "::notice::No signing secrets: the APK is unsigned (banddroid-unsigned.apk), to be signed with the release key outside CI."
+            ./gradlew --no-daemon assembleRelease
+            mkdir -p out && cp app/build/outputs/apk/release/app-release-unsigned.apk out/banddroid-unsigned.apk
             exit 0
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -86,10 +89,23 @@ jobs:
           mkdir -p out && cp app/build/outputs/apk/release/app-release.apk out/banddroid.apk
 
       - uses: actions/upload-artifact@v4
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') && hashFiles('out/banddroid.apk') != '' }}
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') && hashFiles('out/*.apk') != '' }}
         with:
           name: banddroid
-          path: out/banddroid.apk
+          path: out/*.apk
+
+      # Without signing secrets, a branch's unsigned APK also goes on a draft release named for
+      # the branch (drafts are private and never "latest"), where it can be fetched for signing.
+      - name: Draft with the unsigned APK
+        if: ${{ github.event_name == 'pull_request' && hashFiles('out/banddroid-unsigned.apk') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          name="build-${BRANCH//\//-}"
+          gh release delete "$name" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$name" out/banddroid-unsigned.apk --draft --repo "$GITHUB_REPOSITORY" \
+            --target "${{ github.event.pull_request.head.sha }}" --title "Unsigned build of $BRANCH" --notes "${{ github.event.pull_request.head.sha }}"
 
       - name: Signed release APK
         if: startsWith(github.ref, 'refs/tags/v')
