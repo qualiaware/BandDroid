@@ -134,7 +134,7 @@ abstract class Game(val host: GameView) {
     open fun touch(player: Int, touch: GameView.Touch) {
         when (touch.phase) {
             GameView.Touch.DOWN -> press(player, "index", true)
-            GameView.Touch.MOVE -> move(player, touch.dx / host.pxPerDegree, -touch.dy / host.pxPerDegree)
+            GameView.Touch.MOVE -> move(player, (touch.dx / host.pxPerDegree).toDouble(), (-touch.dy / host.pxPerDegree).toDouble())
             GameView.Touch.UP -> {
                 press(player, "index", false)
                 touch.swipe()?.let { gesture(player, it) }
