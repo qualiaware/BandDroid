@@ -292,7 +292,7 @@ class BeatLanes(host: GameView) : Game(host) {
         label(canvas, "${score[player]}", cx, top - dp(30f), 22f, color(player), ArcadeTheme.MONO)
         if (combo[player] >= 5) label(canvas, "${combo[player]} combo", cx, hitY + dp(34f), 12f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
         if (judgedFor[player] > 0) {
-            label(canvas, judged[player], cx, hitY - dp(56f), 18f, withAlpha(if (judgedGood[player]) ArcadeTheme.GOOD else ArcadeTheme.BAD, judgedFor[player] * 2))
+            label(canvas, judged[player], cx, hitY - lane * 1.4f, 18f, withAlpha(if (judgedGood[player]) ArcadeTheme.GOOD else ArcadeTheme.BAD, judgedFor[player] * 2))
         }
         if (now < 0) label(canvas, "${kotlin.math.ceil(-now / beat).toInt()}", cx, h * .45f, 40f, ArcadeTheme.DIM, ArcadeTheme.MONO)
     }

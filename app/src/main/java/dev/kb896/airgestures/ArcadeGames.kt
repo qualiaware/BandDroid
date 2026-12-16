@@ -314,7 +314,8 @@ class HoopShot(host: GameView) : Game(host) {
     override fun draw(canvas: Canvas) {
         stroke.color = ArcadeTheme.LINE
         stroke.strokeWidth = dp(1.5f)
-        canvas.drawLine(w / 2, 0f, w / 2, h, stroke)
+        // The divider starts under the timer.
+        canvas.drawLine(w / 2, dp(48f), w / 2, h, stroke)
         val left = (length - time).coerceAtLeast(0f)
         label(canvas, "${left.toInt()}", w / 2, dp(26f), 16f, if (left < 10) ArcadeTheme.BAD else ArcadeTheme.DIM, ArcadeTheme.MONO)
         for (player in 0..1) drawSide(canvas, player)
