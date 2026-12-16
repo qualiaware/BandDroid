@@ -50,6 +50,7 @@ object Mouse {
             stop()
             return null
         }
+        if (Arcade.playing) return "the Arcade has the band"
         val touch = TouchService.instance ?: return "the mouse needs screen gestures on (Setup)"
         val service = BandService.instance ?: return "the band isn't connected"
         val bounds = touch.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds

@@ -169,6 +169,19 @@ class BandService : Service() {
         for (band in all()) band.link.takePointer()?.let { x += it[0]; y += it[1] }
         return x to y
     }
+    /** BandDroid: the Arcade's pointer, per band: on for [slot] only, and its movement since the last call. */
+    fun setMouse(on: Boolean, slot: Int) = band(slot)?.link?.setMouse(on)
+    fun takePointer(slot: Int): Pair<Double, Double> = band(slot)?.link?.takePointer()?.let { it[0] to it[1] } ?: (0.0 to 0.0)
+
+    /** BandDroid: an Arcade buzz on one band ([Buzz.Pattern.wire]), now, replacing what's queued. */
+    fun arcadeBuzz(slot: Int, wire: String) {
+        val band = band(slot) ?: return
+        if (band.prefs.bandVibration && band.connected && !band.state.value.otaBusy) band.link.playPattern(wire, force = true)
+    }
+
+    /** BandDroid: whether [slot] is connected now (the Arcade's player list). */
+    fun isConnected(slot: Int) = band(slot)?.connected == true
+
     fun mouseTick() = all().firstOrNull { it.connected && it.prefs.bandVibration }?.link?.playPattern("30:170:0", force = false)
     /** BandDroid: the cursor met a screen edge. */
     fun mouseBump() = all().firstOrNull { it.connected && it.prefs.bandVibration }?.link?.playPattern("45:120:0", force = false)
@@ -199,6 +212,8 @@ class BandService : Service() {
 
     /** BandDroid: a notification from [app]: its buzz (see [Buzz.forNotification]), on every band that takes them. */
     fun notificationBuzz(app: String, channel: android.app.NotificationChannel?) = main.post {
+        // BandDroid: a game's buzzes are the game's; notifications wait until the Arcade closes.
+        if (Arcade.playing) return@post
         Buzz.noteSeen(this, app)
         val pattern = Buzz.forNotification(this, app, channel) ?: return@post
         for (band in all()) {
@@ -237,6 +252,7 @@ class BandService : Service() {
     }
 
     fun notificationHaptics() = main.post {
+        if (Arcade.playing) return@post
         for (band in all()) {
             if (band.prefs.bandVibration && band.prefs.notificationVibration && band.connected && !band.state.value.otaBusy) {
                 band.link.notificationHaptics()
@@ -575,9 +591,12 @@ class BandService : Service() {
                         profile = { Bands.profiles(this@BandService, slot).profiles.getOrNull(it)?.name },
                     )?.let(::onLog)
                     "palm" -> palm = Palm.of(rest)?.key
-                    "gesture" -> practice?.gesture(rest)
-                    // BandDroid: a pinch pressed or let go while the mouse is on.
-                    "mouse" -> rest.split(' ').takeIf { it.size == 2 }?.let { (finger, state) -> Mouse.button(finger, state == "down") }
+                    // BandDroid: in the Arcade every gesture is the game's, with the band it came from.
+                    "gesture" -> if (Arcade.playing) Arcade.gesture(slot, rest) else practice?.gesture(rest)
+                    // BandDroid: a pinch pressed or let go while the mouse (or the Arcade) is on.
+                    "mouse" -> rest.split(' ').takeIf { it.size == 2 }?.let { (finger, state) ->
+                        if (Arcade.playing) Arcade.press(slot, finger, state == "down") else Mouse.button(finger, state == "down")
+                    }
                     "practiced" -> practice?.action(rest)
                     "field-gesture" -> field?.gesture(rest)
                     "field" -> if (rest == "off") field?.ended()

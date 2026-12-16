@@ -2,6 +2,15 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.10.0
+
+- **Arcade** (Home › Arcade): two-player games for one or two bands, in landscape and kept
+  going through a fold or unfold. Players are set in the Arcade: each a band, the touch screen or
+  the computer, with **Buzz to check** to tell the bands apart.
+- While a game is open it has the bands: gestures run nothing, the forearm and each pinch go to
+  the game, and notifications don't buzz. Closing it gives the bands back to their profiles.
+- Games: **Paddle Duel**, **Hoop Shot**, **Quickdraw**, **Pop Rush** and **Beat Lanes** (rhythm).
+
 ## 0.8.1
 
 - Home: Profiles on this wrist and Your bands no longer draw over each other; Your bands sits

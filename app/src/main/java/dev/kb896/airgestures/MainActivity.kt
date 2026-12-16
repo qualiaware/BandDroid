@@ -89,6 +89,8 @@ class MainActivity : Screen() {
     private fun navCard() = card(null, column().apply {
         addView(navRow(R.drawable.ic_hand, "Gestures") { open<GesturesActivity>() })
         addView(navRow(R.drawable.ic_graduation_cap, "Practice") { open<PracticeActivity>() })
+        // BandDroid: two-band games.
+        addView(navRow(R.drawable.ic_gamepad, "Arcade") { open<ArcadeActivity>() })
         setupNav = FrameLayout(context)
         addView(setupNav)
         addView(navRow(R.drawable.ic_activity, "Activity") { open<ActivityLogActivity>() })

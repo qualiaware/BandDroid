@@ -77,6 +77,17 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
   seen), resting on the charger or switched off, with its wrist and battery and a connect
   switch; and the bands **used before**, to bring back (or swap in) without a new claim.
 
+**Arcade** (Home › Arcade)
+- **Two-player games for the bands**, landscape, sized for any screen and kept running through a
+  fold or unfold. Each player is a band, the touch screen or the computer.
+- While a game is open it has the bands: gestures run nothing, the forearm and every pinch go to
+  the game, and notifications don't buzz.
+- **Paddle Duel** (tilt to block, pinch to smash; the band ticks faster as the ball comes),
+  **Hoop Shot** (hold a pinch, let go on the strong buzz), **Quickdraw** (first pinch after the
+  buzz; with both players on bands the screen stays dark), **Pop Rush** (aim with the arm, pinch
+  to pop) and **Beat Lanes** (a rhythm game with thumb swipes and pinches, the beat on the band,
+  each player's timing learned as they play).
+
 **Look and app**
 - **Dark mode**, with a sun/moon switch on Home, and BandDroid's own **Settings** screen.
 - **Icons**: Nebula Buddy or Band Buddy. The band on Home in black or sand.
