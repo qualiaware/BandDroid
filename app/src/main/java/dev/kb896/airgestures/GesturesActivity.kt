@@ -247,11 +247,17 @@ class GesturesActivity : GestureScreen() {
         val error = report.error?.let { "The band's rules couldn't read your settings ($it): what's paused or wrong isn't shown." }
         val texts = listOfNotNull(error) + invalid + notes
         warnings.removeAllViews()
+        // What a gesture needs from the phone and doesn't have yet (Setup's steps for them).
+        val needs = Setup.steps(this).filter { it.required && !it.done && it.title in NEEDED }
+        for (step in needs) warnings.addView(warnLine("${step.title} isn't set up; gestures that need it do nothing", "Set up") { open<SetupActivity>() })
         for (warning in texts) warnings.addView(warnLine(warning))
-        warnings.visibility = if (texts.isEmpty()) View.GONE else View.VISIBLE
+        warnings.visibility = if (texts.isEmpty() && needs.isEmpty()) View.GONE else View.VISIBLE
     }
 
     companion object {
+        /** Setup's steps that only gestures need: missing, they're an amber line here too. */
+        private val NEEDED = setOf("Screen gestures", "Screen navigation", "Open apps from gestures", "Brightness access", "Notification access", "Phone calls")
+
         /** The profile to show first. */
         const val EXTRA_PROFILE = "profile"
         /** Open with the New profile picker. */

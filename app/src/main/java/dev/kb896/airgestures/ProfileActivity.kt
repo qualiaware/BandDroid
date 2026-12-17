@@ -25,6 +25,7 @@ class ProfileActivity : GestureScreen() {
         actions = column()
         show(pageColumn().apply {
             addView(card("Switches here when you open", apps))
+            addView(note("Next and Previous profile don't switch away while one of these is open."))
             addView(card("Automation", automation))
             addView(actions)
         }, title = Profiles.load(this).profile(profileId)?.name ?: "Profile")
