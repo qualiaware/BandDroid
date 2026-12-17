@@ -300,6 +300,7 @@ class HoopShot(host: GameView) : Game(host) {
                 if (flight[player] >= 1f) landed(player)
             }
         }
+        if (time >= length && alone) finish(null, "In ${length.toInt()} seconds", title = "${score[0]} points")
         if (time >= length) {
             val winner = when {
                 score[0] > score[1] -> 0
@@ -333,10 +334,10 @@ class HoopShot(host: GameView) : Game(host) {
         stroke.color = ArcadeTheme.LINE
         stroke.strokeWidth = dp(1.5f)
         // The divider starts under the timer.
-        canvas.drawLine(w / 2, dp(84f), w / 2, h, stroke)
+        if (!alone) canvas.drawLine(w / 2, dp(84f), w / 2, h, stroke)
         val left = (length - time).coerceAtLeast(0f)
         label(canvas, "${left.toInt()}", w / 2, dp(66f), 16f, if (left < 10) ArcadeTheme.BAD else ArcadeTheme.DIM, ArcadeTheme.MONO)
-        for (player in 0..1) drawSide(canvas, player)
+        for (player in 0..1) half(canvas, player) { drawSide(canvas, player) }
     }
 
     private fun drawSide(canvas: Canvas, player: Int) {
@@ -424,7 +425,7 @@ class PopRush(host: GameView) : Game(host) {
     }
 
     private fun home(player: Int) {
-        cx[player] = if (player == 0) w * .25f else w * .75f
+        cx[player] = if (alone) w * .5f else if (player == 0) w * .25f else w * .75f
         cy[player] = h / 2
     }
 
@@ -512,6 +513,7 @@ class PopRush(host: GameView) : Game(host) {
             if (now != null && now !== over[player]) buzz(player, Arcade.Buzzes.TICK)
             over[player] = now
         }
+        if (time >= length && alone) finish(null, "In ${length.toInt()} seconds", title = "${score[0]} points")
         if (time >= length) {
             val winner = when {
                 score[0] > score[1] -> 0
@@ -540,6 +542,7 @@ class PopRush(host: GameView) : Game(host) {
             canvas.drawCircle(bubble.x, bubble.y, r, stroke)
         }
         for (player in 0..1) {
+            if (alone && player == 1) continue
             stroke.color = color(player)
             stroke.strokeWidth = dp(3f)
             val r = dp(14f)
@@ -550,7 +553,7 @@ class PopRush(host: GameView) : Game(host) {
             canvas.drawLine(cx[player], cy[player] + r * .6f, cx[player], cy[player] + r * 1.6f, stroke)
         }
         label(canvas, "${score[0]}", dp(36f), dp(30f), 28f, color(0), ArcadeTheme.MONO)
-        label(canvas, "${score[1]}", w - dp(36f), dp(30f), 28f, color(1), ArcadeTheme.MONO)
+        if (!alone) label(canvas, "${score[1]}", w - dp(36f), dp(30f), 28f, color(1), ArcadeTheme.MONO)
         val left = (length - time).coerceAtLeast(0f)
         label(canvas, "${left.toInt()}", w / 2, dp(66f), 16f, if (left < 10) ArcadeTheme.BAD else ArcadeTheme.DIM, ArcadeTheme.MONO)
     }

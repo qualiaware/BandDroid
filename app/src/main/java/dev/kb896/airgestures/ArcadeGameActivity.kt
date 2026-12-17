@@ -46,7 +46,9 @@ class ArcadeGameActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val id = intent.getStringExtra(EXTRA_GAME) ?: "paddle"
-        val seats = listOf(Arcade.seat(this, 0), Arcade.seat(this, 1))
+        // Nobody as player 2 only where the game can be played alone; elsewhere the computer plays.
+        val solo = Games.info(id).solo
+        val seats = listOf(Arcade.seat(this, 0), Arcade.seat(this, 1)).map { if (it == Arcade.Seat.Nobody && !solo) Arcade.Seat.Computer else it }
         ArcadeSound.prepare(this)
         view = GameView(this, seats) { host -> Games.make(id, host) }
         setContentView(view)
@@ -88,19 +90,21 @@ class ArcadeGameActivity : Activity() {
 
 /** The games, by id: what the lobby lists and how each is made. */
 object Games {
-    data class Info(val id: String, val name: String, val line: String)
+    /** [solo]: playable by one player alone, with nobody as player 2 (else the computer fills in). */
+    data class Info(val id: String, val name: String, val line: String, val solo: Boolean = false)
 
     val all = listOf(
         Info("paddle", "Paddle Duel", "Tilt to block. Pinch as it hits to smash."),
-        Info("hoops", "Hoop Shot", "Hold a pinch, let go on the strong buzz."),
+        Info("hoops", "Hoop Shot", "Hold a pinch, let go on the strong buzz.", solo = true),
         Info("draw", "Quickdraw", "Wait for the buzz. First pinch fires."),
-        Info("pop", "Pop Rush", "Aim with your arm, pinch to pop."),
-        Info("beat", "Beat Lanes", "Swipe and pinch on the beat."),
-        Info("siege", "Drone Siege", "Turn to aim, pinch to fire. High scores."),
-        Info("lock", "Lockpick", "Push to a pin, lift till it clicks."),
-        Info("twist", "Lock Twist", "Pinch and twist till it thunks."),
+        Info("pop", "Pop Rush", "Aim with your arm, pinch to pop.", solo = true),
+        Info("beat", "Beat Lanes", "Swipe and pinch on the beat.", solo = true),
+        Info("siege", "Drone Siege", "Turn to aim, pinch to fire. High scores.", solo = true),
+        Info("lock", "Lockpick", "Push to a pin, lift till it clicks.", solo = true),
         Info("fuse", "Hot Fuse", "Throw the bomb back before it blows."),
     )
+
+    fun info(id: String) = all.firstOrNull { it.id == id } ?: all.first()
 
     fun make(id: String, host: GameView): Game = when (id) {
         "hoops" -> HoopShot(host)
@@ -109,7 +113,6 @@ object Games {
         "beat" -> BeatLanes(host)
         "siege" -> DroneSiege(host)
         "lock" -> Lockpick(host)
-        "twist" -> LockTwist(host)
         "fuse" -> HotFuse(host)
         else -> PaddleDuel(host)
     }
@@ -179,6 +182,21 @@ abstract class Game(val host: GameView) {
     }
     fun isComputer(player: Int) = host.seats[player] == Arcade.Seat.Computer
     fun isTouch(player: Int) = host.seats[player] == Arcade.Seat.Touch
+    /** One player alone: nobody is player 2. */
+    val alone get() = host.seats.getOrNull(1) == Arcade.Seat.Nobody
+
+    /**
+     * Draws player [player]'s half of a split screen with [draw]. Alone, player 1's half moves to
+     * the middle and player 2's isn't drawn.
+     */
+    fun half(canvas: Canvas, player: Int, draw: () -> Unit) {
+        if (!alone) return draw()
+        if (player != 0) return
+        canvas.save()
+        canvas.translate(w / 4, 0f)
+        draw()
+        canvas.restore()
+    }
     fun color(player: Int) = ArcadeTheme.PLAYERS[player]
     fun name(player: Int) = "Player ${player + 1}"
     fun dp(value: Float) = value * host.density
@@ -489,7 +507,8 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, val preview: Bool
         }
     }
 
-    private fun seatLine() = seats.mapIndexed { i, seat -> "P${i + 1} " + Arcade.seatName(context, seat) }.joinToString("   ·   ")
+    private fun seatLine() = seats.mapIndexed { i, seat -> "P${i + 1} " + Arcade.seatName(context, seat) }
+        .filterIndexed { i, _ -> seats[i] != Arcade.Seat.Nobody }.joinToString("   ·   ")
 
     private val shadePaint = Paint()
     private fun shade(canvas: Canvas, alpha: Float) {

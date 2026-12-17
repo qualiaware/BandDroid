@@ -252,6 +252,7 @@ class BeatLanes(host: GameView) : Game(host) {
                 show(player, "Miss", false)
             }
         }
+        if (notes.isNotEmpty() && now > notes.last().t + 1.5f && alone) finish(null, "Best combo ${best[0]}", title = "${score[0]} points")
         if (notes.isNotEmpty() && now > notes.last().t + 1.5f) {
             val winner = when {
                 score[0] > score[1] -> 0
@@ -268,7 +269,7 @@ class BeatLanes(host: GameView) : Game(host) {
 
     override fun draw(canvas: Canvas) {
         val now = if (startedAt == 0L) -countIn * beat else songTime()
-        for (player in 0..1) drawLane(canvas, player, now)
+        for (player in 0..1) half(canvas, player) { drawLane(canvas, player, now) }
     }
 
     private fun drawLane(canvas: Canvas, player: Int, now: Float) {

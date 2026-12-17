@@ -52,7 +52,7 @@ class DroneSiege(host: GameView) : Game(host) {
     private var best = 0
 
     /** Who's playing: not a player seated as the computer. */
-    private fun playing(player: Int) = !isComputer(player) || (host.preview && player == 0)
+    private fun playing(player: Int) = (!isComputer(player) && !(alone && player == 1)) || (host.preview && player == 0)
 
     private val cell get() = min(w * .7f / cols, h * .5f / rows)
     private val ground get() = h - dp(56f)

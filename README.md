@@ -88,7 +88,8 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
   to pop) and **Beat Lanes** (a rhythm game with thumb swipes and pinches, the beat on the band,
   each player's timing learned as they play), **Drone Siege** for a high score (turn the arm
   to move, pinch to fire, ticks as a bomb falls toward you), **Lockpick** (push to a pin, lift until
-  it clicks), **Lock Twist** (twist until it thunks) and **Hot Fuse** (pass the bomb back before it blows).
+  it clicks) and **Hot Fuse** (pass the bomb back before it blows, or before it's too hot to hold).
+  One player plays the computer, or plays alone in the games that allow it.
 - A pause menu in every game (button, or a thumb double tap), a gallery lobby where each game
   plays itself, and Arcade-only settings: forearm or thumb-swipe movement with their own speeds,
   up as raise or tip forward, buzz strength, sound effects (synthesised in the app).

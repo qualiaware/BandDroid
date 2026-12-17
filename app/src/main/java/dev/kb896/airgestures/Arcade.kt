@@ -20,6 +20,8 @@ object Arcade {
         data class Band(val slot: Int) : Seat
         data object Touch : Seat
         data object Computer : Seat
+        /** Nobody: player 2's seat empty, for one player alone (in the games that allow it). */
+        data object Nobody : Seat
     }
 
     /** What a game hears from the players' bands (on the main thread). */
@@ -51,6 +53,7 @@ object Arcade {
         when {
             stored == "touch" -> return Seat.Touch
             stored == "computer" -> return Seat.Computer
+            stored == "none" && player == 1 -> return Seat.Nobody
             stored?.startsWith("band") == true -> stored.removePrefix("band").toIntOrNull()
                 ?.takeIf { it in Bands.slots(context) }?.let { return Seat.Band(it) }
         }
@@ -62,6 +65,7 @@ object Arcade {
             is Seat.Band -> "band${seat.slot}"
             Seat.Touch -> "touch"
             Seat.Computer -> "computer"
+            Seat.Nobody -> "none"
         }
         val edit = prefs(context).edit().putString("$SEAT$player", value)
         // One band can't be both players: the other player takes this one's old seat.
@@ -71,7 +75,7 @@ object Arcade {
             edit.putString("$SEAT$other", when (mine) {
                 is Seat.Band -> if (mine == seat) "computer" else "band${mine.slot}"
                 Seat.Touch -> "touch"
-                Seat.Computer -> "computer"
+                Seat.Computer, Seat.Nobody -> "computer"
             })
         }
         edit.apply()
@@ -84,12 +88,12 @@ object Arcade {
 
     fun setLevel(context: Context, level: Int) = prefs(context).edit().putInt(LEVEL, level.coerceIn(0, 2)).apply()
 
-    /** One player: player 2 is the computer. */
-    fun solo(context: Context) = seat(context, 1) == Seat.Computer
+    /** One player: player 2 is the computer, or nobody. */
+    fun solo(context: Context) = seat(context, 1).let { it == Seat.Computer || it == Seat.Nobody }
 
     /** One player (player 2 the computer) or two (player 2 another band, else the touch screen). */
     fun setSolo(context: Context, solo: Boolean) {
-        if (solo) return setSeat(context, 1, Seat.Computer)
+        if (solo) return if (solo(context)) Unit else setSeat(context, 1, Seat.Computer)
         if (!solo(context)) return
         val mine = seat(context, 0)
         val other = Bands.inOrder(context).firstOrNull { mine != Seat.Band(it) }
@@ -149,6 +153,7 @@ object Arcade {
         is Seat.Band -> Bands.name(context, seat.slot)
         Seat.Touch -> "Touch screen"
         Seat.Computer -> "Computer"
+        Seat.Nobody -> "Nobody"
     }
 
     /** A game opens: the bands seated go into practice and pointer mode; [listener] hears them. */

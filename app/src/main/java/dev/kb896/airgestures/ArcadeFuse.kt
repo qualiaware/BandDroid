@@ -11,7 +11,9 @@ import kotlin.random.Random
  * BandDroid: Hot Fuse. One lit bomb, two players. Whoever it's heading for feels it tick on their
  * band, faster as the fuse burns down. Index pinch throws it back fast; middle pinch lobs it high
  * and slow, which burns fuse on the way. The fuse is a different length every round, and the bomb
- * belongs to whoever it's flying at. Three blasts and you're out.
+ * belongs to whoever it's flying at. Hold it too long and it gets too hot: your band warns you
+ * with a double buzz, and after [burnAt] seconds it burns you, which counts as a blast. Three
+ * blasts and you're out.
  */
 class HotFuse(host: GameView) : Game(host) {
     private val lives = 3
@@ -36,6 +38,13 @@ class HotFuse(host: GameView) : Game(host) {
     private var sizzle = 0
     private val charred = FloatArray(2)
     private val computerAt = FloatArray(2)
+    /** How long its owner has held the bomb since catching it. */
+    private var held = 0f
+    private var hotIn = 0f
+    private var burned = false
+    /** Held this long, the bomb gets hot (a warning); this long, it burns. */
+    private val hotAt = 1.4f
+    private val burnAt = 2.5f
 
     private class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int)
     private val sparks = ArrayList<Spark>()
@@ -61,6 +70,8 @@ class HotFuse(host: GameView) : Game(host) {
         flight = -1f
         catchFor = 0f
         burnt = 0f
+        held = 0f
+        burned = false
         fuse = 6f + Random.nextFloat() * 8f
         tickIn = 0f
         planComputer()
@@ -76,7 +87,7 @@ class HotFuse(host: GameView) : Game(host) {
     }
 
     private fun planComputer() {
-        computerAt[owner] = burnt + catchFor + skill(.4f, .3f, .25f) + Random.nextFloat() * skill(2.4f, 1.2f, .5f)
+        computerAt[owner] = burnt + catchFor + skill(.4f, .3f, .25f) + Random.nextFloat() * skill(1.9f, 1.1f, .5f)
     }
 
     override fun press(player: Int, finger: String, down: Boolean) {
@@ -99,6 +110,7 @@ class HotFuse(host: GameView) : Game(host) {
         flight = 0f
         owner = 1 - player
         tickIn = 0f
+        held = 0f
         sound("swish", .7f, if (high) .8f else 1.4f)
         buzz(player, Arcade.Buzzes.TICK)
         planComputer()
@@ -154,6 +166,7 @@ class HotFuse(host: GameView) : Game(host) {
             if (flight >= 1f) {
                 flight = -1f
                 catchFor = .35f
+                held = 0f
                 buzz(owner, Arcade.Buzzes.HIT)
                 sound("thud", .7f)
                 planComputer()
@@ -172,8 +185,25 @@ class HotFuse(host: GameView) : Game(host) {
             sound("tick", .3f + .4f * (1 - left), 1f + (1 - left) * .6f)
             tickIn = .09f + .66f * left
         }
+        // Held too long, it gets hot, then burns.
+        if (flight < 0) {
+            held += dt
+            hotIn -= dt
+            if (held >= hotAt && hotIn <= 0) {
+                buzz(owner, "35:255:35,35:255:0")
+                sound("fuse", .5f, 1.8f)
+                hotIn = .3f
+            }
+            if (held >= burnAt) {
+                burned = true
+                return blast()
+            }
+        }
         if (burnt >= fuse) blast()
     }
+
+    /** How hot the bomb is in its owner's hands, 0 (fine) … 1 (it burns). */
+    private val heat get() = if (state != State.LIT || flight >= 0) 0f else ((held - hotAt * .6f) / (burnAt - hotAt * .6f)).coerceIn(0f, 1f)
 
     private fun blast() {
         val victim = owner
@@ -239,11 +269,12 @@ class HotFuse(host: GameView) : Game(host) {
         }
         when (state) {
             State.READY -> label(canvas, "Round $round", w / 2, h * .4f, 30f, ArcadeTheme.INK)
-            State.BLAST -> label(canvas, "${name(owner)} blew up", w / 2, h * .3f, 26f, color(owner))
+            State.BLAST -> label(canvas, "${name(owner)} " + if (burned) "got burned" else "blew up", w / 2, h * .3f, 26f, color(owner))
             State.LIT -> if (round == 1 && burnt < 4 && !isComputer(owner)) {
                 label(canvas, if (isTouch(owner)) "Tap to throw, flick up to lob" else "Pinch to throw, middle pinch to lob", w / 2, h * .3f, 14f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
             }
         }
+        if (heat > .35f) label(canvas, "Too hot!", spot(owner), floor - blob * 4.2f, 18f, withAlpha(ArcadeTheme.BAD, heat + .3f))
     }
 
     private fun drawBlob(canvas: Canvas, player: Int) {
@@ -294,6 +325,11 @@ class HotFuse(host: GameView) : Game(host) {
         val r = blob * .55f
         canvas.save()
         canvas.rotate(spin, x, y)
+        // Too hot to hold: it glows.
+        if (heat > 0) {
+            fill.color = withAlpha(0xFFFF4A3D.toInt(), heat * .55f)
+            canvas.drawCircle(x, y, r * (1.25f + heat * .5f), fill)
+        }
         fill.color = 0xFF22252B.toInt()
         canvas.drawCircle(x, y, r, fill)
         fill.color = 0x40FFFFFF
