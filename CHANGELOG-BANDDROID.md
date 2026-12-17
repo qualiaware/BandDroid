@@ -17,7 +17,7 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
   on your band, and the other player feels it faintly; hold it longer than 2.5 seconds and it
   burns you, which counts as a blast).
 - **Each game asks how to play** when it's opened, offering the ways it allows: **Just me**
-  (Hoop Shot, Pop Rush, Beat Lanes, Drone Siege, Lockpick), **Vs computer** at Easy, Normal or
+  (Hoop Shot, Pop Rush, Beat Lanes, Drone Siege, Lockpick), **Vs computer** at Easy, Medium or
   Hard, or **Two players**. If player 2's band isn't connected, it offers to connect it, play
   on the touch screen, or add a band.
 - The lobby shows the games as a gallery of tiles, each one playing itself.

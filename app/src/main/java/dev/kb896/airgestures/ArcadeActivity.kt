@@ -121,29 +121,42 @@ class ArcadeActivity : Screen() {
     private fun detail(game: Games.Info) =
         if (game.id == "siege") DroneSiege.scores(this).firstOrNull()?.let { "Best $it" } ?: game.line else game.line
 
-    /** A game picked: how to play it, from the ways it allows. The last one used is ticked. */
+    /**
+     * A game picked: how to play it, from the ways it allows. Just me (solo games), Vs computer
+     * with its level as three buttons on the row (the last used marked), or Two players.
+     */
     private fun play(game: Games.Info) {
-        class Way(val mode: String, val level: Int = -1)
-        val ways = buildList {
-            if (game.solo) add(Way(Arcade.MODE_SOLO))
-            for (level in 0..2) add(Way(Arcade.MODE_COMPUTER, level))
-            add(Way(Arcade.MODE_TWO))
-        }
-        val last = Arcade.mode(this, game.id)
-        val level = Arcade.level(this)
-        val partner = Arcade.partner(this)
-        val options = ways.map { way ->
-            when (way.mode) {
-                Arcade.MODE_SOLO -> Option("Just me", last == way.mode, R.drawable.ic_hand)
-                Arcade.MODE_COMPUTER -> Option("Vs computer", last == way.mode && level == way.level, R.drawable.ic_zap, detail = LEVELS[way.level])
-                else -> Option("Two players", last == way.mode, R.drawable.ic_bluetooth, detail = Arcade.seatName(this, partner))
+        var dialog: android.app.Dialog? = null
+        fun way(iconRes: Int, label: String, detail: String? = null, trailing: android.view.View? = null, onClick: (() -> Unit)?) = row(gap = 12f).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dpi(10f), dpi(11f), dpi(10f), dpi(11f))
+            addView(icon(iconRes, 16f))
+            addView(Cb.text(context, 15f, R.font.geist_regular, Cb.INK_900).apply { text = label; isSingleLine = true }, weighted())
+            if (detail != null) addView(Cb.text(context, 13f, color = Cb.INK_500).apply { text = detail; isSingleLine = true })
+            if (trailing != null) addView(trailing)
+            if (onClick != null) {
+                isClickable = true
+                background = ripple(10f)
+                setOnClickListener { dialog?.dismiss(); onClick() }
             }
         }
-        choose(game.name, options, heading = "Play") { index ->
-            val way = ways[index]
-            if (way.level >= 0) Arcade.setLevel(this, way.level)
-            if (way.mode == Arcade.MODE_TWO && !ready(partner)) connectOther(game) else start(game, way.mode)
+        val partner = Arcade.partner(this)
+        val level = Arcade.level(this)
+        val body = column(gap = 2f).apply {
+            if (game.solo) addView(way(R.drawable.ic_hand, "Just me") { start(game, Arcade.MODE_SOLO) })
+            val levels = LEVELS.mapIndexed { i, name ->
+                segment(name) {
+                    dialog?.dismiss()
+                    Arcade.setLevel(this@ArcadeActivity, i)
+                    start(game, Arcade.MODE_COMPUTER)
+                }.also { markSegment(it, i == level && Arcade.mode(this@ArcadeActivity, game.id) == Arcade.MODE_COMPUTER) }
+            }
+            addView(way(R.drawable.ic_zap, "Vs computer", trailing = segmented(*levels.toTypedArray()), onClick = null))
+            addView(way(R.drawable.ic_bluetooth, "Two players", detail = Arcade.seatName(this@ArcadeActivity, partner)) {
+                if (ready(partner)) start(game, Arcade.MODE_TWO) else connectOther(game)
+            })
         }
+        dialog = sheet(game.name, body, "Cancel", cancel = false) { true }
     }
 
     private fun start(game: Games.Info, mode: String) {
@@ -204,7 +217,7 @@ class ArcadeActivity : Screen() {
     }
 
     private companion object {
-        val LEVELS = listOf("Easy", "Normal", "Hard")
+        val LEVELS = listOf("Easy", "Medium", "Hard")
     }
 
     /** Player 1's band buzzes once, then player 2's twice, so each knows which they are. */
