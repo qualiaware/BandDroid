@@ -80,10 +80,11 @@ abstract class GestureScreen : Screen() {
         onClick: () -> Unit,
     ) =
         row(gap = 12f).apply {
+            minimumHeight = dpi(54f)
             setPadding(0, dpi(8f), 0, dpi(8f))
-            addView(icon(iconRes, 16f, if (unset) Cb.INK_300 else Cb.INK_900))
+            addView(leadIcon(iconRes, if (unset) Cb.INK_400 else Cb.INK_900))
             // The gesture's name keeps its line; the right side takes the rest and wraps there.
-            addView(Cb.text(context, 14f, R.font.geist_medium, Cb.INK_900).apply {
+            addView(Cb.text(context, 16f, color = if (unset) Cb.INK_500 else Cb.INK_900).apply {
                 text = gesture
                 isSingleLine = true
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -97,7 +98,7 @@ abstract class GestureScreen : Screen() {
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
                 ).apply { gravity = android.view.Gravity.END } }
                 if (paused) addView(compactChip(pausedChip()), end())
-                addView(Cb.text(context, 13f, color = if (unset) Cb.INK_400 else Cb.INK_500).apply { text = action; gravity = android.view.Gravity.END }, end())
+                addView(Cb.text(context, 14f, color = if (unset) Cb.INK_400 else Cb.INK_500).apply { text = action; gravity = android.view.Gravity.END }, end())
                 for ((tag, tagPaused) in tags) {
                     addView(row(gap = 6f).apply {
                         gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
@@ -119,7 +120,7 @@ abstract class GestureScreen : Screen() {
                 })
             }
             if (count > 0) addView(Cb.count(context, count))
-            addView(icon(R.drawable.ic_chevron_right, 14f, Cb.INK_400))
+            addView(icon(R.drawable.ic_chevron_right, 16f, Cb.INK_400))
             isClickable = true
             background = ripple()
             setOnClickListener { onClick() }
@@ -141,7 +142,7 @@ abstract class GestureScreen : Screen() {
         val index = list.profiles.indexOfFirst { it.id == profileId }
         val profile = list.profiles.getOrNull(index) ?: return@apply
         for (part in Part.entries) {
-            addView(Cb.label(context, part.label))
+            addView(partCaption(part))
             addView(column(gap = 4f).apply {
                 for (gesture in Gesture.entries.filter { it.part == part && !it.drag }) addView(profileRow(profile, index, gesture, report))
             })
@@ -194,7 +195,7 @@ abstract class GestureScreen : Screen() {
     fun callRows(report: Report) = column(gap = 14f).apply {
         val prefs = Prefs(context)
         for (part in Part.entries) {
-            addView(Cb.label(context, part.label))
+            addView(partCaption(part))
             addView(column(gap = 4f).apply {
                 for (gesture in Gesture.entries.filter { it.part == part && !it.drag }) {
                     val id = prefs.callActionId(gesture)

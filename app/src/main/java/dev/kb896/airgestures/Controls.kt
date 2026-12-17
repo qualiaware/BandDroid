@@ -62,9 +62,9 @@ data class BandControls(val at: Map<Builtin, BandControl> = emptyMap()) {
     }
 
     companion object {
-        /** Today's gestures: middle hold, index triple tap, middle triple tap; Draw on the index hold. */
+        /** Today's gestures: middle double tap, index triple tap, middle triple tap; Draw on the index hold. */
         fun standard() = BandControls(mapOf(
-            Builtin.CONTROLS to BandControl(Gesture.MIDDLE_HOLD),
+            Builtin.CONTROLS to BandControl(Gesture.MIDDLE_DOUBLE),
             Builtin.NEXT to BandControl(Gesture.INDEX_TRIPLE),
             Builtin.PREVIOUS to BandControl(Gesture.MIDDLE_TRIPLE),
             Builtin.DRAW to BandControl(Gesture.INDEX_HOLD),
@@ -80,7 +80,14 @@ data class BandControls(val at: Map<Builtin, BandControl> = emptyMap()) {
             val hold = Gesture.INDEX_HOLD
             val call = calls[hold.key]
             val used = list.uses(hold) || (call != null && call != Mappings.AS_USUAL && call != Mappings.NOTHING)
-            return if (used) standard().with(Builtin.DRAW, null) else standard()
+            // BandDroid 0.11: Controls on/off is on the middle double tap, unless that already
+            // does something (an older install's Mute): then it stays on the middle hold.
+            val double = Gesture.MIDDLE_DOUBLE
+            val doubleCall = calls[double.key]
+            val controls = if (list.uses(double) || (doubleCall != null && doubleCall != Mappings.AS_USUAL && doubleCall != Mappings.NOTHING))
+                BandControl(Gesture.MIDDLE_HOLD) else BandControl(double)
+            val standard = standard().with(Builtin.CONTROLS, controls)
+            return if (used) standard.with(Builtin.DRAW, null) else standard
         }
 
         /**

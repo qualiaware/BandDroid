@@ -111,9 +111,11 @@ enum class Gesture(
     INDEX_TRIPLE("index_triple", "Index triple tap", "Triple tap", Part.INDEX),
     INDEX_HOLD("index_hold", "Index hold", "Hold", Part.INDEX),
     MIDDLE_TAP("middle_tap", "Middle tap", "Tap", Part.MIDDLE),
-    MIDDLE_DOUBLE("middle_double", "Middle double tap", "Double tap", Part.MIDDLE, Action.MUTE, Action.END_CALL.id),
+    // BandDroid 0.11: Controls on/off moved to the middle double tap, so Mute and End call
+    // moved to the middle hold (an older install keeps its own: see Profiles.pinCalls).
+    MIDDLE_DOUBLE("middle_double", "Middle double tap", "Double tap", Part.MIDDLE),
     MIDDLE_TRIPLE("middle_triple", "Middle triple tap", "Triple tap", Part.MIDDLE),
-    MIDDLE_HOLD("middle_hold", "Middle hold", "Hold", Part.MIDDLE),
+    MIDDLE_HOLD("middle_hold", "Middle hold", "Hold", Part.MIDDLE, Action.MUTE, Action.END_CALL.id),
     INDEX_DRAG_LEFT("index_drag_left", "Index drag left", "Drag left", Part.INDEX),
     INDEX_DRAG_RIGHT("index_drag_right", "Index drag right", "Drag right", Part.INDEX),
     INDEX_DRAG_TOWARD("index_drag_toward", "Index drag toward", "Drag toward", Part.INDEX),

@@ -1,0 +1,150 @@
+# Screenshots of a branch's screens on an emulator, to check a UI change before it reaches a
+# phone: builds a debug APK, opens each screen on a Fold-cover-sized emulator in dark and light,
+# and puts the PNGs and the logcat on a private draft release named screens-<branch>.
+# No band is connected, so the screens show their not-connected states.
+
+name: screens
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['app/**', '.github/workflows/screens.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  screens:
+    # Screenshots are a check for UI work, not a gate: a flaky emulator never fails the run.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: 28.2.13676358
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Rust
+        run: |
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/target
+            ~/.gradle/caches
+          key: ${{ runner.os }}-${{ hashFiles('rust/Cargo.lock', '**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Debug APK
+        run: |
+          ./build-rust.sh
+          export RELEASE_TAG="v$(awk '/^## /{print $2; exit}' CHANGELOG-BANDDROID.md | tr -d ',')"
+          for i in 1 2 3; do ./gradlew --no-daemon assembleDebug && break; [ $i = 3 ] && exit 1; sleep 20; done
+
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Screen script
+        run: |
+          cat > "$RUNNER_TEMP/screens.sh" <<'EOF'
+          set -x
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          PKG=cc.qualia.banddroid
+          A=dev.kb896.airgestures
+          mkdir -p screens
+          adb root; sleep 4
+          # A Galaxy Fold cover screen: about 344 dp wide.
+          adb shell wm size 904x2316
+          adb shell wm density 420
+          adb install -r -g "$APK"
+          adb logcat -c
+          shot() {
+            name=$1; activity=$2; shift 2
+            adb shell am start -W -n "$PKG/$A.$activity" "$@"
+            sleep 3
+            adb exec-out screencap -p > "screens/$name.png"
+          }
+          for mode in yes no; do
+            adb shell am force-stop $PKG
+            adb shell cmd uimode night $mode
+            sleep 2
+            t=$([ $mode = yes ] && echo dark || echo light)
+            shot "$t-01-home" MainActivity
+            adb shell input tap 300 520; sleep 2
+            adb exec-out screencap -p > "screens/$t-02-band-sheet.png"
+            adb shell input keyevent KEYCODE_BACK; sleep 1
+            shot "$t-03-gestures" GesturesActivity
+            adb shell input swipe 450 1500 450 300 400; sleep 2
+            adb exec-out screencap -p > "screens/$t-04-gestures-scrolled.png"
+            shot "$t-05-arcade" ArcadeActivity
+            shot "$t-06-settings" SettingsActivity
+            [ $mode = no ] && continue
+            shot "$t-10-taps" SettingsPageActivity --es page TAPS
+            shot "$t-11-mouse" SettingsPageActivity --es page MOUSE
+            shot "$t-12-voice" SettingsPageActivity --es page VOICE
+            shot "$t-13-battery" SettingsPageActivity --es page BATTERY
+            shot "$t-14-notifications" SettingsPageActivity --es page NOTIFICATIONS
+            shot "$t-15-look" SettingsPageActivity --es page LOOK
+            shot "$t-16-backup" SettingsPageActivity --es page BACKUP
+            shot "$t-17-about" SettingsPageActivity --es page ABOUT
+            adb shell input swipe 450 1500 450 300 400; sleep 2
+            adb exec-out screencap -p > "screens/$t-18-about-scrolled.png"
+            adb shell input swipe 450 1500 450 300 400; sleep 2
+            adb exec-out screencap -p > "screens/$t-19-about-end.png"
+            shot "$t-20-setup" SetupActivity
+            shot "$t-21-bands" BandsActivity
+            shot "$t-22-buzzes" BuzzesActivity
+            shot "$t-23-firmware" FirmwareActivity
+            shot "$t-24-profile" ProfileActivity
+            shot "$t-25-band-controls" BandControlsActivity
+            shot "$t-26-sequences" SequencesActivity
+            shot "$t-27-practice" PracticeActivity
+            shot "$t-28-activity" ActivityLogActivity
+            shot "$t-29-credits" CreditsActivity
+            shot "$t-30-arcade-settings" ArcadeSettingsActivity
+            shot "$t-31-handwriting" HandwritingActivity
+            shot "$t-32-calls" CallsActivity
+          done
+          adb logcat -d > screens/logcat.txt
+          adb logcat -d -b crash > screens/crash.txt
+          EOF
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash ${{ runner.temp }}/screens.sh
+
+      - name: Draft with the screens
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          [ -d screens ] || exit 0
+          (cd screens && zip -q ../screens.zip *)
+          name="screens-${BRANCH//\//-}"
+          gh release delete "$name" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$name" screens.zip --draft --repo "$GITHUB_REPOSITORY" \
+            --target "${{ github.sha }}" --title "Screens of $BRANCH" --notes "${{ github.sha }}"

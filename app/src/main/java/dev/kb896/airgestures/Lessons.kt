@@ -77,7 +77,7 @@ object Lessons {
         add(
             Step(
                 "Hold your middle finger",
-                "Keep your thumb on your middle finger for a second. It runs what the middle hold does (by default the controls on/off, a band control).",
+                "Keep your thumb on your middle finger for a second. It runs what the middle hold does (by default Mute).",
                 Done.Hold,
                 Gesture.MIDDLE_HOLD,
             ),

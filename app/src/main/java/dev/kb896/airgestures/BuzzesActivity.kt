@@ -12,6 +12,7 @@ import android.widget.Toast
  * ringing call, and the patterns you make yourself. Picking one plays it on the band.
  */
 class BuzzesActivity : Screen() {
+    private lateinit var switches: LinearLayout
     private lateinit var everyApp: LinearLayout
     private lateinit var calls: LinearLayout
     private lateinit var apps: LinearLayout
@@ -19,12 +20,13 @@ class BuzzesActivity : Screen() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        switches = list()
         everyApp = column()
         calls = column()
-        apps = column(gap = 2f)
-        yours = column(gap = 2f)
+        apps = list()
+        yours = list()
         show(pageColumn().apply {
-            addView(note("What the band plays for each app and for calls. Picking one plays it."))
+            addView(card(null, switches))
             addView(card("Every app", everyApp))
             addView(card("Phone calls", calls))
             addView(card("Apps", apps))
@@ -38,6 +40,18 @@ class BuzzesActivity : Screen() {
     }
 
     private fun render() {
+        // BandDroid 0.11: the two switches that were in Setup.
+        val prefs = Prefs(this)
+        switches.removeAllViews()
+        switches.addView(toggleRow("Band vibration", "The band's buzzes for the app's own feedback", prefs.bandVibration) { on ->
+            prefs.bandVibration = on
+            BandService.instance?.setBandVibration(on)
+            render()
+        })
+        switches.addView(toggleRow("Notifications", "Buzz for new phone notifications; needs notification access", prefs.notificationVibration) { on ->
+            prefs.notificationVibration = on
+            render()
+        })
         everyApp.removeAllViews()
         everyApp.addView(navRow(R.drawable.ic_bell, "Default", detail = Buzz.label(this, Buzz.defaultChoice(this))) {
             pick("Every app", Buzz.defaultChoice(this), withDefault = false, withPhone = true) {
@@ -45,9 +59,7 @@ class BuzzesActivity : Screen() {
                 render()
             }
         })
-        if (!Prefs(this).notificationVibration) {
-            everyApp.addView(note("Turn on Notification vibration in Setup first."))
-        }
+        if (!prefs.notificationVibration) everyApp.addView(note("Notifications is off above, so these don't play."))
 
         calls.removeAllViews()
         calls.addView(navRow(R.drawable.ic_phone, "While ringing", detail = Buzz.label(this, Buzz.callChoice(this))) {
@@ -56,7 +68,7 @@ class BuzzesActivity : Screen() {
                 render()
             }
         })
-        calls.addView(note("Repeats until you answer. Needs Setup › Phone calls."))
+        calls.addView(note("Repeats until you answer. Needs Setup's Phone calls step."))
 
         apps.removeAllViews()
         val choices = Buzz.appChoices(this)
@@ -64,7 +76,7 @@ class BuzzesActivity : Screen() {
             .distinct().filter { it != packageName && installed(it) }
         if (listed.isEmpty()) apps.addView(note("Apps show up here once they've sent a notification. Or add one."))
         for (app in listed) apps.addView(appRow(app, choices[app] ?: Buzz.DEFAULT))
-        apps.addView(pill("Add an app", R.drawable.ic_plus) { addApp() }.first)
+        apps.addView(navRow(R.drawable.ic_plus, "Add app") { addApp() })
 
         yours.removeAllViews()
         for (pattern in Buzz.custom(this)) {
@@ -72,28 +84,29 @@ class BuzzesActivity : Screen() {
                 startActivity(Intent(this, BuzzEditorActivity::class.java).putExtra(BuzzEditorActivity.EXTRA_ID, pattern.id))
             })
         }
-        yours.addView(pill("New buzz", R.drawable.ic_plus) { open<BuzzEditorActivity>() }.first)
+        yours.addView(navRow(R.drawable.ic_plus, "New buzz") { open<BuzzEditorActivity>() })
     }
 
     private fun installed(app: String) = runCatching { packageManager.getApplicationInfo(app, 0) }.isSuccess
 
     private fun appRow(app: String, choice: String) = row(gap = 12f).apply {
-        setPadding(dpi(4f), dpi(10f), dpi(4f), dpi(10f))
+        minimumHeight = dpi(54f)
+        setPadding(0, dpi(8f), 0, dpi(8f))
         val info = packageManager.getApplicationInfo(app, 0)
         addView(ImageView(context).apply {
             setImageDrawable(packageManager.getApplicationIcon(info))
-            layoutParams = LinearLayout.LayoutParams(dpi(24f), dpi(24f))
+            layoutParams = LinearLayout.LayoutParams(dpi(34f), dpi(34f))
         })
         val name = packageManager.getApplicationLabel(info).toString()
-        addView(Cb.text(context, 15f, R.font.geist_medium, Cb.INK_900).apply {
+        addView(Cb.text(context, 16f, color = Cb.INK_900).apply {
             text = name
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
         }, weighted())
-        addView(Cb.text(context, 13f, color = if (choice == Buzz.DEFAULT) Cb.INK_400 else Cb.INK_500).apply {
+        addView(Cb.text(context, 14f, color = if (choice == Buzz.DEFAULT) Cb.INK_400 else Cb.INK_500).apply {
             text = if (choice == Buzz.DEFAULT) "Default" else Buzz.label(context, choice)
         })
-        addView(icon(R.drawable.ic_chevron_right, 14f, Cb.INK_400))
+        addView(icon(R.drawable.ic_chevron_right, 16f, Cb.INK_400))
         isClickable = true
         background = ripple()
         setOnClickListener {

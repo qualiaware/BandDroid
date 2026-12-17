@@ -42,6 +42,8 @@ class HandwritingActivity : GestureScreen() {
                 addView(rows)
             }))
             addView(note)
+            // BandDroid 0.11: moved here from Setup.
+            addView(card(null, navRow(R.drawable.ic_pencil, "Personal words") { open<PersonalWordsActivity>() }))
         }, title = "Handwriting")
         titleButton(R.drawable.ic_help, "How handwriting works") { help() }
     }
@@ -69,7 +71,7 @@ class HandwritingActivity : GestureScreen() {
         on.addView(Cb.text(this, 13f, color = Cb.INK_500).apply {
             text = when {
                 writer == null -> "Write letters with a finger on a table or your leg, into the text field in focus."
-                BandService.instance?.bandWrites(writer) == false -> "Needs band firmware build 64 or later: Setup › Band firmware updates"
+                BandService.instance?.bandWrites(writer) == false -> "Needs band firmware build 64 or later: Settings › Band firmware"
                 !WriteService.enabled(this@HandwritingActivity) -> "Turn on its accessibility service to start"
                 else -> "In a text field, write letters on a table with a finger."
             }
@@ -110,7 +112,7 @@ class HandwritingActivity : GestureScreen() {
         rows.removeAllViews()
         val layer = HandwritingLayer.load(this)
         for (part in Part.entries) {
-            rows.addView(Cb.label(this, part.label))
+            rows.addView(partCaption(part))
             rows.addView(column(gap = 4f).apply {
                 for (gesture in Gesture.entries.filter { it.part == part }) {
                     val value = layer[gesture.key] ?: HandwritingLayer.default(gesture)
@@ -225,7 +227,7 @@ class HandwritingActivity : GestureScreen() {
             confirm(
                 "Update the band first",
                 "The band's firmware has no handwriting model. Handwriting came with firmware build 64; " +
-                    "update the band in Setup › Band firmware updates, then turn this on.",
+                    "update the band in Settings › Band firmware, then turn this on.",
                 "Open firmware",
             ) { Bands.select(this, slot); open<FirmwareActivity>() }
             return
@@ -257,7 +259,7 @@ class HandwritingActivity : GestureScreen() {
             } else null
         }
         addView(segmented(*segments.toTypedArray()), FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START,
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START,
         ))
     }
 

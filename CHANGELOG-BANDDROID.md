@@ -2,6 +2,75 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.11.0
+
+- **A new look**, "Fringe Glass": a near-black page, glass cards, Geist type, and a red and blue
+  fringe on whatever is selected. Light mode has a matching look. Pictures rendered from a 3D
+  model of the Neural Band, in black or sand, replace the band video; a band that's on turns
+  slowly on Home.
+- **Four tabs**: Home, Gestures, Arcade and Settings, in a bar at the bottom.
+- **Home**: the band's battery, big, beside its render (two bands: both). Tap the band for its
+  sheet: Test buzz, connect, battery, hand seen, last gesture, wrist, its profiles with two bands,
+  Bands and Band firmware. Under it the Controls switch, the profile in force (tap it to switch
+  profile) with all its gestures at a glance (a row per finger, each gesture's action as an icon,
+  band controls marked), Setup while steps are left, a new version when there is one, Practice
+  and Activity.
+- **Gestures**: the profiles as chips, and the chosen one's gestures, dials, drags and drawings
+  right there. Problems show as one amber line each. Everything that works in every profile is
+  underneath: Band controls, Drawings, Sequences, Handwriting, Home devices, During calls, Mouse
+  mode. A profile's apps, Phone locked, Send everything to automation and Delete are in Profile
+  settings.
+- **Settings** is a short list: Bands, Setup, Battery, Band firmware; Taps and swipes, Mouse,
+  Buzzes, Voice assistant; Notifications, Look, Back up and restore, About. Light, dark or
+  following the phone is chosen in Look (the sun/moon switch is gone).
+- **About** says where BandDroid comes from: Air Gestures by 896kb, with links to it, to the
+  credits, and to what this fork changes on GitHub. Ko-fi for both, 896kb's and qualiaware's.
+- Moved: Back up and restore out of Setup; Band vibration and Notifications buzzing into Buzzes;
+  Personal words into Handwriting; Licenses into About; Your bands is now Bands, with Test buzz per
+  band and "Wear them: Take turns / One each wrist" for two bands.
+- Pickers and confirmations open as bottom sheets.
+- **Bands can be named**: tap the name in the band sheet, or the pencil in Bands. The name
+  follows the band.
+- **Controls on/off is on the middle double tap** on a new install; Mute and End call (during
+  calls) move to the middle hold. An existing install keeps its own gestures.
+- Thumb, Index and Middle headings show a small hand with that finger lit.
+- Activity shows newest first, in a box that scrolls on its own.
+- Home doesn't redraw under a finger, so a scroll that starts on a card isn't cut off.
+
+## 0.10.0
+
+- **Arcade** (Home › Arcade): two-player games for one or two bands, in landscape and kept
+  going through a fold or unfold. Players are set in the Arcade: each a band, the touch screen or
+  the computer, with **Test buzz** to tell the bands apart.
+- While a game is open it has the bands: gestures run nothing, the forearm and each pinch go to
+  the game, and notifications don't buzz. Closing it gives the bands back to their profiles.
+- Games: **Paddle Duel**, **Hoop Shot**, **Quickdraw** (gunslingers at sundown), **Pop Rush**,
+  **Beat Lanes** (rhythm), **Drone Siege** (for a high score: turn your arm to move, pinch to
+  fire, the band ticks as a bomb falls toward you; the five best scores are kept), **Lockpick**
+  (pinch and push the pick to a pin, let go, pinch and lift until the band clicks at the shear
+  line; four pins) and **Hot Fuse** (throw the bomb back before it blows; its ticking speeds up
+  on your band, and the other player feels it faintly; hold it longer than 2.5 seconds and it
+  burns you, which counts as a blast).
+- **Each game asks how to play** when it's opened, offering the ways it allows: **Just me**
+  (Hoop Shot, Pop Rush, Beat Lanes, Drone Siege, Lockpick), **Vs computer** at Easy, Medium or
+  Hard, or **Two players**. If player 2's band isn't connected, it offers to connect it, play
+  on the touch screen, or add a band.
+- The lobby shows the games as a gallery of tiles, each one playing itself.
+- **Pause** in every game: the button at the top, or a thumb double tap on a band. Resume,
+  Restart or Exit; on a band, pinch resumes and a middle pinch exits.
+- **Arcade settings** (for the games only): move with the forearm or a step per thumb swipe,
+  each with its own speed; up on screen as raising the arm or tipping it forward; buzz strength;
+  sound volume (30% by default, music included). Buzzes are stronger by default, Hoop Shot's
+  sweet spot most of all.
+- Sound effects, made in the app (no recordings).
+
+## 0.9.0
+
+- **Notifications** (Settings): switch each of the app's own notifications on or off: low
+  battery, charged, the 9 PM charge reminder, controls left off, and new version. The charge
+  reminder and controls-left-off nudge are now off by default. Switching one off also clears
+  what it already posted. The connection notification stays, as Android requires it.
+
 ## 0.8.1
 
 - Home: Profiles on this wrist and Your bands no longer draw over each other; Your bands sits

@@ -21,13 +21,13 @@ class BandsActivity : Screen() {
         wearing = column(gap = 8f)
         inUse = column(gap = 4f)
         before = column(gap = 4f)
-        beforeCard = card("Used before", before)
+        beforeCard = card("Other bands", before)
         show(pageColumn().apply {
             addView(card("In use", inUse))
             addView(beforeCard)
-            addView(card("Two bands", wearing))
+            addView(card("With two bands", wearing))
             addView(note("Profiles follow the wrist: a band on your right wrist uses the right wrist's profiles, whichever band it is."))
-        }, title = "Your bands")
+        }, title = "Bands")
     }
 
     override fun onResume() {
@@ -68,11 +68,26 @@ class BandsActivity : Screen() {
             }
             val battery = state.battery?.let { "$it%" + if (state.charging) " charging" else "" }
             val detail = listOfNotNull(wristLabel(Bands.wrist(this, slot)), battery).joinToString(" · ")
-            inUse.addView(bandRow(Bands.name(this, slot), status, detail, active = state.phase == Phase.CONNECTED).apply {
-                if (claimed) addView(pill(if (prefs.connect) "Disconnect" else "Connect") {
-                    BandService.connect(this@BandsActivity, slot, !prefs.connect)
-                    render()
-                }.first)
+            inUse.addView(column(gap = 4f).apply {
+                setPadding(0, 0, 0, dpi(8f))
+                addView(bandRow(Bands.name(this@BandsActivity, slot), status, detail, active = state.phase == Phase.CONNECTED).apply {
+                    addView(iconButton(R.drawable.ic_pencil, "Rename", filled = false) {
+                        ask("Name this band", Bands.name(this@BandsActivity, slot), "Save", "Empty: its own name") { name ->
+                            Bands.rename(this@BandsActivity, slot, name)
+                            render()
+                        }
+                    })
+                })
+                if (claimed) addView(row(gap = 8f).apply {
+                    val connected = state.phase == Phase.CONNECTED
+                    addView(pill("Test buzz", R.drawable.ic_zap) {
+                        if (connected) BandService.instance?.arcadeBuzz(slot, Arcade.Buzzes.HIT)
+                    }.first.apply { alpha = if (connected) 1f else .4f }, weighted())
+                    addView(pill(if (prefs.connect) "Disconnect" else "Connect") {
+                        BandService.connect(this@BandsActivity, slot, !prefs.connect)
+                        render()
+                    }.first, weighted())
+                })
             })
         }
         val canAdd = !Bands.two(this) && Identity.keyFile(this, 0).exists()
@@ -83,20 +98,22 @@ class BandsActivity : Screen() {
         beforeCard.visibility = if (old.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
         for (entry in old) {
             val detail = listOfNotNull(wristLabel(entry.wrist), entry.battery?.let { "$it% last time" }).joinToString(" · ")
-            before.addView(bandRow(Bands.shortName(entry.name), "Last here ${ago(entry.lastSeen)}", detail, active = false).apply {
+            before.addView(bandRow(Bands.nicknameOf(this, entry.id) ?: Bands.shortName(entry.name), "Last here ${ago(entry.lastSeen)}", detail, active = false).apply {
                 addView(pill("Use") { use(entry) }.first)
             })
         }
 
         wearing.removeAllViews()
         val mode = Bands.mode(this)
+        wearing.setPadding(0, dpi(6f), 0, dpi(4f))
+        wearing.addView(Cb.text(this, 16f, color = Cb.INK_900).apply { text = "Wear them" })
         wearing.addView(segmented(
-            segment("Spare, one wrist") { setMode("spare") }.also { markSegment(it, mode == "spare") },
-            segment("One on each") { setMode("both") }.also { markSegment(it, mode == "both") },
+            segment("Take turns") { setMode("spare") }.also { markSegment(it, mode == "spare") },
+            segment("One each wrist") { setMode("both") }.also { markSegment(it, mode == "both") },
         ))
         wearing.addView(Cb.text(this, 13f, color = Cb.INK_500).apply {
-            text = if (mode == "spare") "Both bands on the same wrist, same profiles; one wears while the other charges"
-            else "A band on each wrist, each wrist with its own profiles"
+            text = if (mode == "spare") "Take turns: same wrist, same profiles"
+            else "One each wrist: each wrist has its own profiles"
             setLineSpacing(0f, 1.25f)
         })
     }
@@ -134,7 +151,7 @@ class BandsActivity : Screen() {
             "Use $name instead of",
             slots.map { Option(Bands.name(this, it), false, R.drawable.ic_rotate_cw) },
             heading = "Band",
-            note = "The band it replaces moves to Used before.",
+            note = "The band it replaces moves to Other bands.",
         ) { swap(entry, slots[it]) }
     }
 
@@ -155,8 +172,8 @@ class BandsActivity : Screen() {
     private fun addBand(entry: BandRegistry.Entry?) = choose(
         "Where does it go?",
         listOf(
-            Option("Spare for the same wrist", Bands.mode(this) == "spare", R.drawable.ic_rotate_cw, detail = "Swap when one is low"),
-            Option("On the other wrist", Bands.mode(this) == "both", R.drawable.ic_hand, detail = "Both at once"),
+            Option("Take turns", Bands.mode(this) == "spare", R.drawable.ic_rotate_cw, detail = "Same wrist"),
+            Option("One each wrist", Bands.mode(this) == "both", R.drawable.ic_hand, detail = "Both at once"),
         ),
         heading = "Wearing",
     ) { picked ->

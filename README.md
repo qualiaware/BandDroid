@@ -68,17 +68,51 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
 - **Rest while charging**: on the charger the controls go off and the band goes quiet; lifted, it
   all comes back within about 20 s.
 
+**Notifications**
+- Each of the app's own notifications (low battery, charged, charge reminder, controls left off,
+  new version) can be switched off in Settings. The charge reminder and the controls-left-off
+  nudge are off by default.
+
 **Bands**
 - **Profiles follow the wrist**, not the band: whichever band is on your right wrist uses the
   right wrist's profiles.
 - **Two bands as a spare**: both on the same wrist (one wears while the other charges and
   rests), or one on each wrist as in Air Gestures.
-- **Your bands** (Setup, or Home): each band in use, connected, not nearby (and when it was last
-  seen), resting on the charger or switched off, with its wrist and battery and a connect
-  switch; and the bands **used before**, to bring back (or swap in) without a new claim.
+- **Bands** (Settings, or the band sheet on Home): each band in use, connected, not nearby (and when it was last
+  seen), resting on the charger or switched off, with its wrist, battery, Test buzz and a
+  connect switch; and **other bands** used before, to bring back (or swap in) without a new claim.
+
+**Arcade** (its own tab)
+- **Two-player games for the bands**, landscape, sized for any screen and kept running through a
+  fold or unfold. Each player is a band, the touch screen or the computer.
+- While a game is open it has the bands: gestures run nothing, the forearm and every pinch go to
+  the game, and notifications don't buzz.
+- **Paddle Duel** (tilt to block, pinch to smash; the band ticks faster as the ball comes),
+  **Hoop Shot** (hold a pinch, let go on the strong buzz), **Quickdraw** (first pinch after the
+  buzz; with both players on bands the screen stays dark), **Pop Rush** (aim with the arm, pinch
+  to pop) and **Beat Lanes** (a rhythm game with thumb swipes and pinches, the beat on the band,
+  each player's timing learned as they play), **Drone Siege** for a high score (turn the arm
+  to move, pinch to fire, ticks as a bomb falls toward you), **Lockpick** (push to a pin, lift until
+  it clicks) and **Hot Fuse** (pass the bomb back before it blows, or before it's too hot to hold).
+  Each game asks how to play when it opens: alone (where it allows), against the computer, or
+  two players, with a prompt to connect player 2's band.
+- A pause menu in every game (button, or a thumb double tap), a gallery lobby where each game
+  plays itself, and Arcade-only settings: forearm or thumb-swipe movement with their own speeds,
+  up as raise or tip forward, buzz strength, sound effects (synthesised in the app).
+- **1 player** against the computer (Easy, Normal, Hard) or **2 players**.
 
 **Look and app**
-- **Dark mode**, with a sun/moon switch on Home, and BandDroid's own **Settings** screen.
+- **Its own look** ("Fringe Glass"): a near-black page, glass cards, Geist type, a red and blue
+  fringe on what's selected, and renders of the actual Neural Band. Light mode too.
+- **Four tabs** (Home, Gestures, Arcade, Settings) instead of one long Home page. Home shows the
+  battery beside the band, a band sheet (tap the band), the Controls switch, the profile in force
+  with its first gestures, and Setup or a new version only while there's something to do.
+  Gestures shows the profiles as chips with the chosen one's gestures on the same page.
+- BandDroid's own **Settings**: Bands, Setup, Battery, Band firmware, Taps and swipes, Mouse,
+  Buzzes, Voice assistant, Notifications, Look (dark, light or the phone's), Back up and restore,
+  About.
+- **About** credits Air Gestures as the original, links to what BandDroid changes, and has Ko-fi
+  for both 896kb and qualiaware.
 - **Icons**: Nebula Buddy or Band Buddy. The band on Home in black or sand.
 - **One app ID** (`cc.qualia.banddroid`), installs beside Air Gestures; updates from GitHub
   Releases instead of the 896 Store. The launcher icon always opens Home.

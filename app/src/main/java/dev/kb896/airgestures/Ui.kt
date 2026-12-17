@@ -50,9 +50,113 @@ abstract class Screen : Activity() {
         Surfaces.refresh(this)
     }
 
-    /** A page's column: 20 dp at the sides, [bottom] dp of room under the last card. */
-    fun pageColumn(bottom: Float = 24f) = column(gap = 20f).apply {
-        setPadding(dpi(20f), dpi(16f), dpi(20f), dpi(bottom))
+    /** A page's column: 16 dp at the sides, 12 between blocks, [bottom] dp of room under the last card. */
+    fun pageColumn(bottom: Float = 24f) = column(gap = 12f).apply {
+        setPadding(dpi(16f), dpi(8f), dpi(16f), dpi(bottom))
+    }
+
+    /** The tab this screen is, when it's one of the four (no back button, the tab bar at the bottom). */
+    var tab: Tab? = null
+        private set
+
+    /**
+     * Shows a tab's [page]: its [title] large on top (with [action] at the right, such as a gear),
+     * the page scrolling inside the system bars, and the floating tab bar over its bottom.
+     */
+    fun showTab(page: LinearLayout, tab: Tab, title: String, action: View? = null) {
+        this.tab = tab
+        window.decorView.setBackgroundColor(Cb.PAGE)
+        window.insetsController?.setSystemBarsAppearance(if (Cb.dark) 0 else LIGHT_BARS, LIGHT_BARS)
+        page.addView(row(gap = 8f).apply {
+            minimumHeight = dpi(48f)
+            titleView = FringeText(context).apply {
+                fringeDp = 1f
+                typeface = Cb.font(context, R.font.geist_semibold)
+                textSize = 28f
+                setTextColor(Cb.INK_900)
+                letterSpacing = -.01f
+                includeFontPadding = false
+                text = title
+            }
+            addView(titleView, weighted())
+            if (action != null) addView(action)
+        }, 0)
+        val bar = tabBar(tab)
+        val scroll = ScrollView(this).apply {
+            addView(page)
+            clipToPadding = false
+        }
+        setContentView(FrameLayout(this).apply {
+            addView(scroll)
+            addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dpi(64f), Gravity.BOTTOM))
+            setOnApplyWindowInsetsListener { _, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                // The page scrolls under the floating bar; its last card clears it.
+                scroll.setPadding(bars.left, bars.top, bars.right, bars.bottom + dpi(64f + 14f + 8f))
+                (bar.layoutParams as FrameLayout.LayoutParams).setMargins(bars.left + dpi(12f), 0, bars.right + dpi(12f), bars.bottom + dpi(14f))
+                bar.requestLayout()
+                insets
+            }
+        })
+    }
+
+    /** A round icon button for a tab's header (the Arcade's gear) or a sheet. */
+    fun iconButton(res: Int, description: String, filled: Boolean = true, onClick: () -> Unit) = FrameLayout(this).apply {
+        addView(icon(res, 20f, Cb.INK_900), FrameLayout.LayoutParams(dpi(20f), dpi(20f), Gravity.CENTER))
+        layoutParams = LinearLayout.LayoutParams(dpi(44f), dpi(44f))
+        if (filled) background = GradientDrawable().apply {
+            cornerRadius = dp(22f)
+            setColor(Cb.TRACK)
+            setStroke(maxOf(1, dpi(1f)), Cb.HAIRLINE)
+        }
+        foreground = ripple(22f)
+        contentDescription = description
+        isClickable = true
+        setOnClickListener { onClick() }
+    }
+
+    /** The floating bar of the four tabs, [current] lit with the fringe. */
+    private fun tabBar(current: Tab) = row().apply {
+        background = GradientDrawable().apply {
+            cornerRadius = dp(22f)
+            setColor(Cb.BAR)
+            setStroke(maxOf(1, dpi(1f)), Cb.HAIRLINE)
+        }
+        elevation = dp(8f)
+        setPadding(dpi(6f), 0, dpi(6f), 0)
+        for (each in Tab.entries) {
+            val on = each == current
+            addView(column(gap = 4f).apply {
+                gravity = Gravity.CENTER
+                addView(fringeIcon(context, each.icon, dpi(22f), if (on) Cb.INK_900 else Cb.INK_400, on),
+                    LinearLayout.LayoutParams(dpi(28f), dpi(22f)))
+                addView(Cb.text(context, 11f, if (on) R.font.geist_semibold else R.font.geist_medium, if (on) Cb.INK_900 else Cb.INK_400).apply {
+                    text = each.label
+                    gravity = Gravity.CENTER
+                })
+                isClickable = true
+                background = ripple(18f)
+                contentDescription = each.label
+                isSelected = on
+                setOnClickListener { goTab(each) }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        }
+    }
+
+    /**
+     * Moves to another tab. Home stays at the bottom of the stack and holds at most one other tab
+     * above it, so Back from any tab goes Home and Back from Home leaves the app.
+     */
+    @Suppress("DEPRECATION")
+    fun goTab(to: Tab) {
+        if (to == tab) return
+        if (to == Tab.HOME) {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        } else {
+            startActivity(Intent(this, to.screen))
+        }
+        if (tab != null && tab != Tab.HOME) finish()
+        overridePendingTransition(0, 0)
     }
 
     /**
@@ -60,6 +164,7 @@ abstract class Screen : Activity() {
      * with a back row on top when it has a [title], and [floating] pinned bottom-right.
      */
     fun show(page: LinearLayout, title: String? = null, floating: View? = null) {
+        tab = null
         window.decorView.setBackgroundColor(Cb.PAGE)
         // BandDroid: light bars on the light page only (dark mode gets light icons).
         window.insetsController?.setSystemBarsAppearance(if (Cb.dark) 0 else LIGHT_BARS, LIGHT_BARS)
@@ -86,16 +191,19 @@ abstract class Screen : Activity() {
     }
 
     /** A sub-screen's top: back, then its title in the wordmark's type. */
-    private fun titleRow(title: String) = row(gap = 8f).apply {
+    private fun titleRow(title: String) = row(gap = 4f).apply {
+        minimumHeight = dpi(48f)
+        // The back arrow sits in the screen's 16 dp margin.
+        (this as LinearLayout).setPadding(-dpi(10f), 0, 0, 0)
         addView(FrameLayout(context).apply {
-            addView(icon(R.drawable.ic_arrow_left, 20f), FrameLayout.LayoutParams(dpi(20f), dpi(20f), Gravity.CENTER))
-            layoutParams = LinearLayout.LayoutParams(dpi(40f), dpi(40f))
+            addView(icon(R.drawable.ic_arrow_left, 22f), FrameLayout.LayoutParams(dpi(22f), dpi(22f), Gravity.CENTER))
+            layoutParams = LinearLayout.LayoutParams(dpi(44f), dpi(44f))
             contentDescription = "Back"
             isClickable = true
             background = ripple(999f)
             setOnClickListener { finish() }
         })
-        titleView = Cb.text(context, 24f, R.font.geist_bold, Cb.INK_900, -.03f).apply {
+        titleView = Cb.text(context, 22f, R.font.geist_semibold, Cb.INK_900, -.01f).apply {
             text = title
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -131,43 +239,122 @@ abstract class Screen : Activity() {
 
     /** The pressed state of a tappable row: a quiet ink ripple inside rounded corners. */
     fun ripple(radius: Float = 10f) = RippleDrawable(
-        ColorStateList.valueOf(0x14111214), null, GradientDrawable().apply { setColor(-1); cornerRadius = dp(radius) },
+        ColorStateList.valueOf(if (Cb.dark) 0x1FFFFFFF else 0x14111214), null, GradientDrawable().apply { setColor(-1); cornerRadius = dp(radius) },
     )
 
     /**
-     * A row that opens another screen: icon, label, a quiet [detail] or a WARN [badge], the coral
-     * [count] of paused actions (when there are any), chevron.
+     * A row that opens another screen: a lead icon in its box, the label, a quiet [detail] or a
+     * WARN [badge], the coral [count] of paused actions (when there are any), chevron.
      */
     fun navRow(iconRes: Int, label: String, badge: String? = null, detail: String? = null, count: Int = 0, onClick: () -> Unit) = row(gap = 12f).apply {
-        setPadding(dpi(4f), dpi(12f), dpi(4f), dpi(12f))
-        addView(icon(iconRes, 18f))
-        // The label keeps its line; the detail takes the rest and wraps there (a band control limited to palm positions).
-        addView(Cb.text(context, 15f, R.font.geist_medium, Cb.INK_900).apply {
+        minimumHeight = dpi(54f)
+        setPadding(0, dpi(8f), 0, dpi(8f))
+        addView(leadIcon(iconRes))
+        // A short detail ("GitHub", "4 left") keeps its line and the label takes the rest; a long one
+        // (a band control limited to palm positions) wraps beside a label capped at 3/5 of the screen.
+        val short = (detail?.length ?: 0) <= 14
+        addView(Cb.text(context, 16f, color = Cb.INK_900).apply {
             text = label
             isSingleLine = true
-            // A label longer than this ends in "…" rather than pushing the detail off.
+            // A label longer than its room ends in "…" rather than pushing the detail off.
             ellipsize = android.text.TextUtils.TruncateAt.END
-            maxWidth = resources.displayMetrics.widthPixels * 3 / 5
-        })
-        addView(Cb.text(context, 13f, color = Cb.INK_500).apply {
+            if (!short) maxWidth = resources.displayMetrics.widthPixels * 3 / 5
+        }, if (short) weighted() else LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        addView(Cb.text(context, 14f, color = Cb.INK_500).apply {
             text = detail.orEmpty()
-            maxLines = 3
+            if (short) isSingleLine = true else maxLines = 3
             gravity = Gravity.END
-        }, weighted())
+        }, if (short) LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT) else weighted())
         if (badge != null) addView(Cb.chip(context, Cb.Signal.WARN, badge))
         if (count > 0) addView(Cb.count(context, count))
-        addView(icon(R.drawable.ic_chevron_right, 14f, Cb.INK_400))
+        addView(icon(R.drawable.ic_chevron_right, 16f, Cb.INK_400))
         isClickable = true
         background = ripple()
         setOnClickListener { onClick() }
     }
 
+    /** A row's lead icon: 18 dp in a 34 dp box with 11 dp corners. */
+    fun leadIcon(iconRes: Int, tint: Int = Cb.INK_900) = FrameLayout(this).apply {
+        background = GradientDrawable().apply {
+            cornerRadius = dp(11f)
+            setColor(Cb.TRACK)
+        }
+        addView(icon(iconRes, 18f, tint), FrameLayout.LayoutParams(dpi(18f), dpi(18f), Gravity.CENTER))
+        layoutParams = LinearLayout.LayoutParams(dpi(34f), dpi(34f))
+    }
+
+    /** A row with a title, at most one quiet line, and an on/off [Toggle] at the right. */
+    fun toggleRow(label: String, detail: String?, on: Boolean, iconRes: Int? = null, onChange: (Boolean) -> Unit) = row(gap = 12f).apply {
+        minimumHeight = dpi(54f)
+        setPadding(0, dpi(6f), 0, dpi(6f))
+        if (iconRes != null) addView(leadIcon(iconRes))
+        addView(column(gap = 2f).apply {
+            addView(Cb.text(context, 16f, color = Cb.INK_900).apply { text = label })
+            if (detail != null) addView(Cb.text(context, 13f, color = Cb.INK_500).apply {
+                text = detail
+                setLineSpacing(0f, 1.2f)
+            })
+        }, weighted())
+        val toggle = Toggle(context, on, onChange).apply { contentDescription = label }
+        addView(toggle)
+        // The whole row flips it.
+        isClickable = true
+        background = ripple()
+        setOnClickListener { toggle.set(!toggle.on, notify = true) }
+    }
+
+    /** A problem worth fixing: one amber line, with the button that fixes it when there is one. */
+    fun warnLine(text: String, button: String? = null, onFix: (() -> Unit)? = null) = row(gap = 10f).apply {
+        background = GradientDrawable().apply {
+            cornerRadius = dp(16f)
+            setColor((Cb.WARN and 0xFFFFFF) or 0x17000000)
+            setStroke(maxOf(1, dpi(1f)), (Cb.WARN and 0xFFFFFF) or 0x4D000000)
+        }
+        setPadding(dpi(12f), dpi(10f), dpi(10f), dpi(10f))
+        addView(icon(R.drawable.ic_circle_alert, 18f, Cb.WARN))
+        addView(Cb.text(context, 13f, color = Cb.INK_900).apply {
+            this.text = text
+            setLineSpacing(0f, 1.25f)
+        }, weighted())
+        if (button != null && onFix != null) addView(pill(button) { onFix() }.first)
+    }
+
+    /** A caption over a group: Geist Mono caps, with room for a [right] word (a count). */
+    /** A finger's group heading: the hand with that finger lit, and its name. */
+    fun partCaption(part: Part) = row(gap = 8f).apply {
+        setPadding(dpi(2f), 0, dpi(2f), 0)
+        addView(FingerGlyph(context, part), LinearLayout.LayoutParams(dpi(18f), dpi(18f)))
+        addView(Cb.label(context, part.label), weighted())
+    }
+
+    fun caption(text: String, right: String? = null) = row().apply {
+        setPadding(dpi(2f), dpi(6f), dpi(2f), 0)
+        addView(Cb.label(context, text), weighted())
+        if (right != null) addView(Cb.label(context, right))
+    }
+
+    /** A column of rows with a hairline between each (the inside of a list card). */
+    fun list() = column().apply {
+        showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        dividerDrawable = GradientDrawable().apply {
+            setColor(Cb.DIVIDER)
+            setSize(1, maxOf(1, dpi(1f)))
+        }
+    }
+
     /** A card; [title] null for a sub-screen's single card under its own title. */
-    fun card(title: String?, content: View) = column(gap = 12f).apply {
-        background = Cb.hairlineCard(context)
-        setPadding(dpi(16f), dpi(14f), dpi(16f), dpi(16f))
-        if (title != null) addView(Cb.text(context, 17f, R.font.geist_semibold, Cb.INK_900, -.015f).apply { text = title })
-        addView(content)
+    fun card(title: String?, content: View): LinearLayout {
+        val glass = column(gap = 12f).apply {
+            background = Cb.hairlineCard(context)
+            setPadding(dpi(16f), dpi(10f), dpi(16f), dpi(12f))
+            addView(content)
+        }
+        if (title == null) return glass
+        // A titled card: the title is the caption above the glass.
+        return column(gap = 8f).apply {
+            addView(caption(title))
+            addView(glass)
+        }
     }
 
     /** A quiet line of explanation under or between cards. */
@@ -178,11 +365,8 @@ abstract class Screen : Activity() {
 
     /** A segmented control's segment, active (ink-filled, selected) or not. */
     fun markSegment(view: TextView, active: Boolean) {
-        view.setTextColor(if (active) Cb.ON_INK else Cb.INK_700)
-        view.background = if (active) GradientDrawable().apply {
-            cornerRadius = dp(999f)
-            setColor(Cb.INK_900)
-        } else null
+        view.setTextColor(if (active) Cb.ON_INK else Cb.INK_500)
+        view.background = if (active) FringeDrawable(this, 999f, Cb.INK_900) else null
         view.isSelected = active
     }
 
@@ -277,19 +461,21 @@ abstract class Screen : Activity() {
 
     /** A pill that sits on the page and presses into it; `latched` keeps it pushed. */
     @SuppressLint("ClickableViewAccessibility")
-    fun pill(text: String, iconRes: Int? = null, onClick: () -> Unit): Pair<TextView, NeuDrawable> {
-        val shape = NeuDrawable(this, 999f, soft = false)
-        val view = Cb.text(this, 14f, R.font.geist_medium, Cb.INK_900, -.005f).apply {
+    fun pill(text: String, iconRes: Int? = null, solid: Boolean = false, onClick: () -> Unit): Pair<TextView, NeuDrawable> {
+        val shape = NeuDrawable(this, 999f, fill = if (solid) Cb.INK_900 else 0, solid = solid, soft = false)
+        val ink = if (solid) Cb.ON_INK else Cb.INK_900
+        val view = Cb.text(this, 14f, R.font.geist_medium, ink, -.005f).apply {
             this.text = text
             isSingleLine = true
             gravity = Gravity.CENTER
             background = shape
             val m = shape.margin
+            minHeight = dpi(40f)
             setPadding(m + dpi(16f), m + dpi(9f), m + dpi(16f), m + dpi(9f))
             if (iconRes != null) {
                 val drawable = context.getDrawable(iconRes)!!.mutate().apply {
                     setBounds(0, 0, dpi(16f), dpi(16f))
-                    setTint(Cb.INK_900)
+                    setTint(ink)
                 }
                 setCompoundDrawables(drawable, null, null, null)
                 compoundDrawablePadding = dpi(8f)
@@ -308,37 +494,50 @@ abstract class Screen : Activity() {
     }
 
     /** Segmented control: an ink-filled active pill on a pushed track. */
-    fun segment(text: String, onClick: () -> Unit) = Cb.text(this, 13f, R.font.geist_medium, Cb.INK_700).apply {
+    fun segment(text: String, onClick: () -> Unit) = Cb.text(this, 14f, R.font.geist_medium, Cb.INK_500).apply {
         this.text = text
         gravity = Gravity.CENTER
-        setPadding(dpi(18f), dpi(8f), dpi(18f), dpi(8f))
+        isSingleLine = true
+        minHeight = dpi(38f)
+        setPadding(dpi(12f), dpi(8f), dpi(12f), dpi(8f))
+        isClickable = true
         setOnClickListener { onClick() }
     }
 
-    fun segmented(vararg segments: TextView) = row().apply {
-        val track = NeuDrawable(context, 999f, soft = false).apply { pressed = 1f }
-        background = track
-        val m = track.margin
-        setPadding(m + dpi(4f), m + dpi(4f), m + dpi(4f), m + dpi(4f))
-        segments.forEach(::addView)
+    /** Segmented control: equal segments on a faint round track, the chosen one white with the fringe. */
+    fun segmented(vararg segments: TextView) = row(gap = 4f).apply {
+        background = GradientDrawable().apply {
+            cornerRadius = dp(999f)
+            setColor(Cb.TRACK)
+        }
+        setPadding(dpi(4f), dpi(4f), dpi(4f), dpi(4f))
+        // Each keeps its own width and shares what is left, so a long label isn't cut to an even split.
+        segments.forEach { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
     }
 
-    /** An Off / On switch: a segmented control with the current one inked; [set] runs only on a change. */
-    fun onOff(on: Boolean, set: (Boolean) -> Unit): LinearLayout {
-        val off = segment("Off") { if (on) set(false) }
-        val yes = segment("On") { if (!on) set(true) }
-        markSegment(off, !on)
-        markSegment(yes, on)
-        return segmented(off, yes)
-    }
+    /** An on/off switch ([Toggle]); [set] runs only on a change. */
+    fun onOff(on: Boolean, set: (Boolean) -> Unit): View = Toggle(this, on) { set(it) }
 
     /** A setting: its label and a line of detail on the left, the control on the right. */
-    fun settingRow(label: String, detail: String, control: View) = row(gap = 12f).apply {
-        addView(column(gap = 4f).apply {
-            addView(Cb.label(context, label))
-            addView(Cb.text(context, 13f, color = Cb.INK_500).apply { text = detail })
-        }, weighted())
-        addView(control)
+    fun settingRow(label: String, detail: String, control: View): LinearLayout {
+        val text = column(gap = 2f).apply {
+            addView(Cb.text(context, 16f, color = Cb.INK_900).apply { text = label })
+            if (detail.isNotEmpty()) addView(Cb.text(context, 13f, color = Cb.INK_500).apply {
+                text = detail
+                setLineSpacing(0f, 1.2f)
+            })
+        }
+        // A switch sits at the right; anything wider (a segmented choice) goes under the label, full width.
+        if (control !is Toggle) return column(gap = 10f).apply {
+            setPadding(0, dpi(8f), 0, dpi(8f))
+            addView(text)
+            addView(control, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        return row(gap = 12f).apply {
+            minimumHeight = dpi(54f)
+            addView(text, weighted())
+            addView(control)
+        }
     }
 
     /** One line in the picker: a Lucide icon (tinted) or an app's own icon (as is), and a quiet [detail] on the right. */
@@ -350,19 +549,12 @@ abstract class Screen : Activity() {
         val detail: String? = null,
     )
 
-    /** The picker: a modal on the scrim (CargoBolt: 55% ink scrim, overlay shadow); [note] under the list. */
+    /** The picker: a bottom sheet of options, the chosen one marked; [note] under the list. */
     fun choose(title: String, options: List<Option>, heading: String = "Gesture", note: String? = null, onChoice: (Int) -> Unit): android.app.Dialog {
-        val dialog = android.app.Dialog(this)
         val list = column(gap = 2f)
-        val sheet = column(gap = 12f).apply {
-            setPadding(dpi(20f), dpi(18f), dpi(20f), dpi(14f))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(20f)
-                setColor(Cb.PAGE)
-            }
-            elevation = dp(24f)
+        val body = column(gap = 12f).apply {
             addView(Cb.label(context, heading))
-            addView(Cb.text(context, 22f, R.font.geist_semibold, Cb.INK_900, -.02f).apply { text = title })
+            addView(Cb.text(context, 20f, R.font.geist_semibold, Cb.INK_900, -.01f).apply { text = title })
             // Long lists (the actions, the apps) scroll inside the sheet.
             addView(object : ScrollView(context) {
                 override fun onMeasure(widthSpec: Int, heightSpec: Int) {
@@ -383,29 +575,32 @@ abstract class Screen : Activity() {
                 })
             }
         }
+        val dialog = bottomSheet(body)
         options.forEachIndexed { index, option ->
             val selected = option.selected
             list.addView(row(gap = 12f).apply {
-                setPadding(dpi(10f), dpi(11f), dpi(10f), dpi(11f))
+                minimumHeight = dpi(50f)
+                setPadding(dpi(12f), dpi(10f), dpi(12f), dpi(10f))
                 if (option.image != null) {
                     addView(ImageView(context).apply {
                         setImageDrawable(option.image)
                         layoutParams = LinearLayout.LayoutParams(dpi(24f), dpi(24f))
                     })
-                } else {
-                    addView(icon(option.iconRes, 16f))
+                } else if (option.iconRes != 0) {
+                    addView(icon(option.iconRes, 18f))
                 }
-                addView(Cb.text(context, 15f, if (selected) R.font.geist_semibold else R.font.geist_regular, Cb.INK_900).apply {
+                addView(Cb.text(context, 16f, if (selected) R.font.geist_semibold else R.font.geist_regular, Cb.INK_900).apply {
                     text = option.label
                     isSingleLine = true
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 }, weighted())
                 if (option.detail != null) addView(Cb.text(context, 13f, color = Cb.INK_500).apply { text = option.detail })
-                if (selected) addView(icon(R.drawable.ic_check, 16f))
+                if (selected) addView(icon(R.drawable.ic_check, 18f))
                 background = if (selected) GradientDrawable().apply {
-                    cornerRadius = dp(10f)
-                    setColor(0x14111214) // --action-quiet
-                } else null
+                    cornerRadius = dp(14f)
+                    setColor(Cb.TRACK)
+                } else ripple(14f)
+                isClickable = true
                 // Dismissed first, so a choice that opens another picker isn't stacked on this one.
                 setOnClickListener {
                     dialog.dismiss()
@@ -413,37 +608,54 @@ abstract class Screen : Activity() {
                 }
             })
         }
-        dialog.setContentView(scrim(dialog, sheet))
-        sheetWindow(dialog)
         dialog.show()
         return dialog
     }
 
     /**
-     * A sheet's window: the whole screen, the sheet centred in it, so its 24 dp shadow never
-     * meets a window edge (a window the sheet's size cuts it and squares the corners). A tap
-     * beside the sheet closes it, as outside a smaller window would.
+     * A bottom sheet holding [body]: #121218 with 28 dp top corners and a grab handle, over the
+     * dimmed screen. A tap above it closes it. Not shown yet: call show().
      */
-    private fun scrim(dialog: android.app.Dialog, sheet: View) = FrameLayout(this).apply {
-        // Children are clipped to inside the padding by default: the shadow is drawn in it.
-        clipToPadding = false
-        // The window spans the system bars too (see sheetWindow), so the sheet keeps clear of them.
-        setOnApplyWindowInsetsListener { view, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
-            view.setPadding(bars.left + dpi(16f), bars.top + dpi(16f), bars.right + dpi(16f), bars.bottom + dpi(16f))
-            insets
+    fun bottomSheet(body: View): android.app.Dialog {
+        val dialog = android.app.Dialog(this)
+        val sheet = column(gap = 14f).apply {
+            background = GradientDrawable().apply {
+                val r = dp(28f)
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                setColor(Cb.SHEET)
+            }
+            elevation = dp(24f)
+            addView(FrameLayout(context).apply {
+                addView(View(context).apply {
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(2f)
+                        setColor(Cb.INK_300)
+                    }
+                }, FrameLayout.LayoutParams(dpi(36f), dpi(4f), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpi(12f)))
+            addView(body)
+            // The sheet takes its own taps, so they don't reach the scrim.
+            isClickable = true
         }
-        setOnClickListener { dialog.cancel() }
-        addView(sheet, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-        // The sheet takes its own taps, so they don't reach the scrim.
-        sheet.isClickable = true
+        dialog.setContentView(FrameLayout(this).apply {
+            setOnApplyWindowInsetsListener { _, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                setPadding(bars.left, bars.top + dpi(24f), bars.right, 0)
+                sheet.setPadding(dpi(18f), dpi(8f), dpi(18f), bars.bottom + dpi(18f))
+                insets
+            }
+            setOnClickListener { dialog.cancel() }
+            addView(sheet, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        })
+        sheetWindow(dialog)
+        return dialog
     }
 
     /** A sheet's window: the whole screen under the system bars, dimmed, with no frame of its own. */
     @Suppress("DEPRECATION")
     private fun sheetWindow(dialog: android.app.Dialog) = dialog.window?.apply {
         setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
-        setDimAmount(.55f)
+        setDimAmount(.6f)
         setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
         setDecorFitsSystemWindows(false)
         // Over the navigation bar too, drawing its (transparent) background: otherwise the system puts a black bar there.
@@ -451,6 +663,7 @@ abstract class Screen : Activity() {
         statusBarColor = 0
         navigationBarColor = 0
         isNavigationBarContrastEnforced = false
+        setWindowAnimations(android.R.style.Animation_InputMethod)
     }
 
     /** A confirmation in the picker's style: title, body, Cancel and the action. */
@@ -469,7 +682,7 @@ abstract class Screen : Activity() {
             textSize = 16f
             typeface = Cb.font(context, R.font.geist_medium)
             setTextColor(Cb.INK_900)
-            background = Cb.hairlineCard(context, 10f)
+            background = Cb.hairlineCard(context, 14f)
             setPadding(dpi(14f), dpi(12f), dpi(14f), dpi(12f))
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
         }
@@ -500,25 +713,25 @@ abstract class Screen : Activity() {
         withAction: (TextView) -> Unit = {},
         onAction: () -> Boolean,
     ): android.app.Dialog {
-        val dialog = android.app.Dialog(this)
-        val sheet = column(gap = 14f).apply {
-            setPadding(dpi(22f), dpi(20f), dpi(22f), dpi(18f))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(20f)
-                setColor(Cb.PAGE)
-            }
-            elevation = dp(24f)
-            addView(Cb.text(context, 22f, R.font.geist_semibold, Cb.INK_900, -.02f).apply { text = title })
+        lateinit var dialog: android.app.Dialog
+        val content = column(gap = 14f).apply {
+            addView(Cb.text(context, 20f, R.font.geist_semibold, Cb.INK_900, -.01f).apply { text = title })
             addView(body)
-            addView(row(gap = 12f).apply {
-                gravity = Gravity.END
-                if (cancel) addView(pill("Cancel") { dialog.dismiss() }.first)
-                addView(pill(action) { if (onAction()) dialog.dismiss() }.first.also(withAction))
+            addView(row(gap = 10f).apply {
+                if (cancel) addView(pill("Cancel") { dialog.dismiss() }.first, weighted())
+                addView(pill(action, solid = true) { if (onAction()) dialog.dismiss() }.first.also(withAction), weighted())
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        dialog.setContentView(scrim(dialog, sheet))
-        sheetWindow(dialog)
+        dialog = bottomSheet(content)
         dialog.show()
         return dialog
     }
+}
+
+/** The four tabs, each its own screen. */
+enum class Tab(val label: String, val icon: Int, val screen: Class<out Activity>) {
+    HOME("Home", R.drawable.ic_house, MainActivity::class.java),
+    GESTURES("Gestures", R.drawable.ic_hand, GesturesActivity::class.java),
+    ARCADE("Arcade", R.drawable.ic_gamepad, ArcadeActivity::class.java),
+    SETTINGS("Settings", R.drawable.ic_sliders, SettingsActivity::class.java),
 }

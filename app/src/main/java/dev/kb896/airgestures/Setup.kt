@@ -89,14 +89,7 @@ object Setup {
             "Add a second band", "A spare for the same wrist, or one for the other", true, "Add",
             always = true, icon = R.drawable.ic_hand, required = false,
         ) { it.addBand() })
-        add(Step(
-            "Back up settings", "Profiles, During calls and switches in a file; the key stays apart", true, "Back up",
-            always = true, icon = R.drawable.ic_arrow_down, required = false,
-        ) { it.backup() })
-        add(Step(
-            "Restore settings", "From a settings backup", true, "Restore",
-            always = true, icon = R.drawable.ic_rotate_cw, required = false,
-        ) { it.restore() })
+        // BandDroid 0.11: Back up and Restore are in Settings › Back up and restore.
         if (SessionStore.present(context)) add(Step(
             "Meta sign-in", "Signed in; used only to claim a band", true, "Sign out", always = true, required = false,
         ) { it.signOut() })
