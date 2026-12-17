@@ -248,19 +248,21 @@ abstract class Screen : Activity() {
         minimumHeight = dpi(54f)
         setPadding(0, dpi(8f), 0, dpi(8f))
         addView(leadIcon(iconRes))
-        // The label keeps its line; the detail takes the rest and wraps there (a band control limited to palm positions).
+        // A short detail ("GitHub", "4 left") keeps its line and the label takes the rest; a long one
+        // (a band control limited to palm positions) wraps beside a label capped at 3/5 of the screen.
+        val short = (detail?.length ?: 0) <= 14
         addView(Cb.text(context, 16f, color = Cb.INK_900).apply {
             text = label
             isSingleLine = true
-            // A label longer than this ends in "…" rather than pushing the detail off.
+            // A label longer than its room ends in "…" rather than pushing the detail off.
             ellipsize = android.text.TextUtils.TruncateAt.END
-            maxWidth = resources.displayMetrics.widthPixels * 3 / 5
-        })
+            if (!short) maxWidth = resources.displayMetrics.widthPixels * 3 / 5
+        }, if (short) weighted() else LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         addView(Cb.text(context, 14f, color = Cb.INK_500).apply {
             text = detail.orEmpty()
-            maxLines = 3
+            if (short) isSingleLine = true else maxLines = 3
             gravity = Gravity.END
-        }, weighted())
+        }, if (short) LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT) else weighted())
         if (badge != null) addView(Cb.chip(context, Cb.Signal.WARN, badge))
         if (count > 0) addView(Cb.count(context, count))
         addView(icon(R.drawable.ic_chevron_right, 16f, Cb.INK_400))
