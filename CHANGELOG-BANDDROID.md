@@ -9,7 +9,10 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
   the computer, with **Buzz to check** to tell the bands apart.
 - While a game is open it has the bands: gestures run nothing, the forearm and each pinch go to
   the game, and notifications don't buzz. Closing it gives the bands back to their profiles.
-- Games: **Paddle Duel**, **Hoop Shot**, **Quickdraw**, **Pop Rush** and **Beat Lanes** (rhythm).
+- Games: **Paddle Duel**, **Hoop Shot**, **Quickdraw**, **Pop Rush**, **Beat Lanes** (rhythm) and
+  **Drone Siege** (for a high score: turn your arm to move, pinch to fire, the band ticks as a
+  bomb falls toward you; the five best scores are kept).
+- **1 player or 2**: one player plays against the computer, at **Easy**, **Normal** or **Hard**.
 
 ## 0.8.1
 

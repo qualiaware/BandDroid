@@ -77,6 +77,25 @@ object Arcade {
         edit.apply()
     }
 
+    // How well the computer plays: 0 Easy, 1 Normal, 2 Hard.
+    private const val LEVEL = "banddroid.arcade.level"
+
+    fun level(context: Context) = prefs(context).getInt(LEVEL, 1).coerceIn(0, 2)
+
+    fun setLevel(context: Context, level: Int) = prefs(context).edit().putInt(LEVEL, level.coerceIn(0, 2)).apply()
+
+    /** One player: player 2 is the computer. */
+    fun solo(context: Context) = seat(context, 1) == Seat.Computer
+
+    /** One player (player 2 the computer) or two (player 2 another band, else the touch screen). */
+    fun setSolo(context: Context, solo: Boolean) {
+        if (solo) return setSeat(context, 1, Seat.Computer)
+        if (!solo(context)) return
+        val mine = seat(context, 0)
+        val other = Bands.inOrder(context).firstOrNull { mine != Seat.Band(it) }
+        setSeat(context, 1, other?.let { Seat.Band(it) } ?: if (mine == Seat.Touch) Seat.Computer else Seat.Touch)
+    }
+
     /** A seat's name for the lobby: the band's (Left band, Band 4F2A), Touch or Computer. */
     fun seatName(context: Context, seat: Seat) = when (seat) {
         is Seat.Band -> Bands.name(context, seat.slot)

@@ -86,7 +86,9 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
   **Hoop Shot** (hold a pinch, let go on the strong buzz), **Quickdraw** (first pinch after the
   buzz; with both players on bands the screen stays dark), **Pop Rush** (aim with the arm, pinch
   to pop) and **Beat Lanes** (a rhythm game with thumb swipes and pinches, the beat on the band,
-  each player's timing learned as they play).
+  each player's timing learned as they play), and **Drone Siege** for a high score (turn the arm
+  to move, pinch to fire, ticks as a bomb falls toward you).
+- **1 player** against the computer (Easy, Normal, Hard) or **2 players**.
 
 **Look and app**
 - **Dark mode**, with a sun/moon switch on Home, and BandDroid's own **Settings** screen.

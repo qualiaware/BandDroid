@@ -212,7 +212,7 @@ class BeatLanes(host: GameView) : Game(host) {
         val now = songTime()
         for (note in notes) {
             if (note.result[player] != 0 || note.t > now) continue
-            if (Random.nextFloat() < .86f) hit(player, note, Random.nextFloat() < .5f) else note.result[player] = -1
+            if (Random.nextFloat() < skill(.65f, .86f, .97f)) hit(player, note, Random.nextFloat() < skill(.25f, .5f, .8f)) else note.result[player] = -1
         }
     }
 

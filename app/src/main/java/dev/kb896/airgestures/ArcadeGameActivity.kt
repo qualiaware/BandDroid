@@ -87,6 +87,7 @@ object Games {
         Info("draw", "Quickdraw", "Wait for the buzz. First pinch wins."),
         Info("pop", "Pop Rush", "Aim with your arm, pinch to pop."),
         Info("beat", "Beat Lanes", "Swipe and pinch on the beat."),
+        Info("siege", "Drone Siege", "Turn to aim, pinch to fire. High scores."),
     )
 
     fun make(id: String, host: GameView): Game = when (id) {
@@ -94,6 +95,7 @@ object Games {
         "draw" -> Quickdraw(host)
         "pop" -> PopRush(host)
         "beat" -> BeatLanes(host)
+        "siege" -> DroneSiege(host)
         else -> PaddleDuel(host)
     }
 }
@@ -147,14 +149,20 @@ abstract class Game(val host: GameView) {
         buzz(0, wire)
         buzz(1, wire)
     }
+    /** A value for how well the computer plays, by the Arcade's level. */
+    fun skill(easy: Float, normal: Float, hard: Float) = when (host.level) {
+        0 -> easy
+        2 -> hard
+        else -> normal
+    }
     fun isComputer(player: Int) = host.seats[player] == Arcade.Seat.Computer
     fun isTouch(player: Int) = host.seats[player] == Arcade.Seat.Touch
     fun color(player: Int) = ArcadeTheme.PLAYERS[player]
     fun name(player: Int) = "Player ${player + 1}"
     fun dp(value: Float) = value * host.density
 
-    /** The game is over: [winner] (null for a draw) and a line under it. */
-    fun finish(winner: Int?, line: String) = host.over(winner, line)
+    /** The game is over: [winner] (null for a draw) and a line under it; [title] in place of who won. */
+    fun finish(winner: Int?, line: String, title: String? = null) = host.over(winner, line, title)
 
     // Drawing helpers.
     val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -181,6 +189,8 @@ abstract class Game(val host: GameView) {
  */
 class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) -> Game) : View(context), Arcade.Input {
     val density = resources.displayMetrics.density
+    /** How well the computer plays: 0 Easy, 1 Normal, 2 Hard. */
+    val level = Arcade.level(context)
     /** A touch player's finger: this many pixels count as one degree of forearm. */
     val pxPerDegree = 9f * density
     private val game = make(this)
@@ -192,6 +202,7 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
     private var overAt = 0L
     private var winner: Int? = null
     private var overLine = ""
+    private var overTitle: String? = null
     private var running = false
     private var last = 0L
 
@@ -255,11 +266,12 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
     }
 
     /** From the game: it's over. */
-    fun over(winner: Int?, line: String) {
+    fun over(winner: Int?, line: String, title: String? = null) {
         if (phase == Phase.OVER) return
         phase = Phase.OVER
         this.winner = winner
         overLine = line
+        overTitle = title
         overAt = System.currentTimeMillis()
         for (player in seats.indices) {
             when (winner) {
@@ -293,7 +305,7 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
             }
             Phase.OVER -> {
                 shade(canvas, .7f)
-                val title = winner?.let { "${game.name(it)} wins" } ?: "Draw"
+                val title = overTitle ?: winner?.let { "${game.name(it)} wins" } ?: "Draw"
                 val color = winner?.let { game.color(it) } ?: ArcadeTheme.INK
                 game.label(canvas, title, width / 2f, height / 2f - 24 * density, 44f, color)
                 game.label(canvas, overLine, width / 2f, height / 2f + 22 * density, 16f, ArcadeTheme.INK, ArcadeTheme.MEDIUM)

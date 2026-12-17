@@ -82,12 +82,12 @@ class PaddleDuel(host: GameView) : Game(host) {
     override fun computer(player: Int, dt: Float) {
         val coming = (player == 0 && vx < 0) || (player == 1 && vx > 0)
         val goal = if (coming) y + computerAim else h / 2
-        val speed = h * .75f * dt
+        val speed = h * skill(.42f, .75f, 1.15f) * dt
         paddle[player] += (goal - paddle[player]).coerceIn(-speed, speed)
         paddle[player] = paddle[player].coerceIn(half, h - half)
         // It smashes now and then, just in time.
         val gap = if (player == 0) x - inset else w - inset - x
-        if (coming && gap < w * .06f && Random.nextFloat() < .02f) pressedAt[player] = time
+        if (coming && gap < w * .06f && Random.nextFloat() < skill(0f, .02f, .05f)) pressedAt[player] = time
     }
 
     override fun step(dt: Float) {
@@ -99,7 +99,7 @@ class PaddleDuel(host: GameView) : Game(host) {
                 val angle = (Random.nextFloat() - .5f) * .7f
                 vx = speed * cos(angle) * (if (receiver == 0) -1 else 1)
                 vy = speed * sin(angle)
-                computerAim = (Random.nextFloat() - .5f) * half * 1.4f
+                computerAim = (Random.nextFloat() - .5f) * half * skill(2.6f, 1.4f, .9f)
             }
             return
         }
@@ -143,7 +143,7 @@ class PaddleDuel(host: GameView) : Game(host) {
         vy = speed * sin(angle)
         x = if (player == 0) face + radius else face - radius
         buzz(player, if (smash) Arcade.Buzzes.SCORE else Arcade.Buzzes.HIT)
-        computerAim = (Random.nextFloat() - .5f) * half * 1.4f
+        computerAim = (Random.nextFloat() - .5f) * half * skill(2.6f, 1.4f, .9f)
     }
 
     private fun point(scorer: Int) {
@@ -258,10 +258,10 @@ class HoopShot(host: GameView) : Game(host) {
         if (flight[player] >= 0) return
         computerIn[player] -= dt
         if (computerIn[player] > 0) return
-        computerIn[player] = 1.6f + Random.nextFloat() * .9f
+        computerIn[player] = skill(2.2f, 1.6f, 1.3f) + Random.nextFloat() * .9f
         val roll = Random.nextFloat()
-        made[player] = roll < .55f
-        points[player] = if (roll < .14f) 3 else if (made[player]) 2 else 0
+        made[player] = roll < skill(.35f, .55f, .75f)
+        points[player] = if (roll < skill(.05f, .14f, .3f)) 3 else if (made[player]) 2 else 0
         flight[player] = 0f
     }
 
@@ -447,7 +447,7 @@ class Quickdraw(host: GameView) : Game(host) {
                     state = State.GO
                     goAt = time
                     buzzBoth(Arcade.Buzzes.GO)
-                    for (player in 0..1) computerAt[player] = time + .22f + Random.nextFloat() * .22f
+                    for (player in 0..1) computerAt[player] = time + skill(.36f, .22f, .17f) + Random.nextFloat() * skill(.3f, .22f, .12f)
                 }
             }
             State.GO -> if (time - goAt > 3f) {
@@ -578,14 +578,14 @@ class PopRush(host: GameView) : Game(host) {
 
     override fun computer(player: Int, dt: Float) {
         val goal = bubbles.filter { it.popped < 0 }.minByOrNull { hypot(it.x - cx[player], it.y - cy[player]) } ?: return
-        val speed = w * .38f * dt
+        val speed = w * skill(.22f, .38f, .55f) * dt
         val dx = goal.x - cx[player]
         val dy = goal.y - cy[player]
         val d = hypot(dx, dy)
         if (d > speed) {
             cx[player] += dx / d * speed
             cy[player] += dy / d * speed
-            computerWait[player] = .25f
+            computerWait[player] = skill(.45f, .25f, .12f)
         } else {
             computerWait[player] -= dt
             if (computerWait[player] <= 0) pop(player)
