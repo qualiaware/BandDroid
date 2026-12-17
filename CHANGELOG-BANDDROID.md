@@ -6,13 +6,22 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
 
 - **Arcade** (Home › Arcade): two-player games for one or two bands, in landscape and kept
   going through a fold or unfold. Players are set in the Arcade: each a band, the touch screen or
-  the computer, with **Buzz to check** to tell the bands apart.
+  the computer, with **Test buzz** to tell the bands apart.
 - While a game is open it has the bands: gestures run nothing, the forearm and each pinch go to
   the game, and notifications don't buzz. Closing it gives the bands back to their profiles.
-- Games: **Paddle Duel**, **Hoop Shot**, **Quickdraw**, **Pop Rush**, **Beat Lanes** (rhythm) and
-  **Drone Siege** (for a high score: turn your arm to move, pinch to fire, the band ticks as a
-  bomb falls toward you; the five best scores are kept).
+- Games: **Paddle Duel**, **Hoop Shot**, **Quickdraw** (gunslingers at sundown), **Pop Rush**,
+  **Beat Lanes** (rhythm), **Drone Siege** (for a high score: turn your arm to move, pinch to
+  fire, the band ticks as a bomb falls toward you; the five best scores are kept), **Lockpick**
+  (feel for the pin's sweet spot, pinch for tension, don't snap the pick) and **Hot Fuse** (throw
+  the bomb back before it blows; its ticking speeds up on your band).
 - **1 player or 2**: one player plays against the computer, at **Easy**, **Normal** or **Hard**.
+- The lobby shows the games as a gallery of tiles, each one playing itself.
+- **Pause** in every game: the button at the top, or a thumb double tap on a band. Resume,
+  Restart or Exit; on a band, pinch resumes and a middle pinch exits.
+- **Arcade settings** (for the games only): move with the forearm or a step per thumb swipe,
+  each with its own speed; up on screen as raising the arm or tipping it forward; buzz strength;
+  sound effects. Buzzes are stronger by default, Hoop Shot's sweet spot most of all.
+- Sound effects, made in the app (no recordings).
 
 ## 0.9.0
 

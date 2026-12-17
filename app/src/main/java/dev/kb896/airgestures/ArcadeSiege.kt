@@ -52,7 +52,7 @@ class DroneSiege(host: GameView) : Game(host) {
     private var best = 0
 
     /** Who's playing: not a player seated as the computer. */
-    private fun playing(player: Int) = !isComputer(player)
+    private fun playing(player: Int) = !isComputer(player) || (host.preview && player == 0)
 
     private val cell get() = min(w * .7f / cols, h * .5f / rows)
     private val ground get() = h - dp(56f)
@@ -139,6 +139,18 @@ class DroneSiege(host: GameView) : Game(host) {
         shots += Shot(cannon[player], cannonY - dp(14f), player)
         cooldown[player] = .32f
         buzz(player, Arcade.Buzzes.SOFT)
+        sound("laser", .45f)
+    }
+
+    /** The lobby's preview plays itself: under the lowest drone it can reach, out of a bomb's way. */
+    override fun computer(player: Int, dt: Float) {
+        if (lives[player] <= 0) return
+        val danger = bombs.firstOrNull { abs(it.x - cannon[player]) < dp(30f) && it.y > h * .5f }
+        val goal = if (danger != null) cannon[player] + (if (danger.x > cannon[player]) -dp(60f) else dp(60f))
+        else drones.filter { it.alive }.minByOrNull { abs(droneX(it) - cannon[player]) - it.row * cell * .5f }?.let { droneX(it) } ?: w / 2
+        val speed = w * .5f * dt
+        cannon[player] = (cannon[player] + (goal - cannon[player]).coerceIn(-speed, speed)).coerceIn(dp(24f), w - dp(24f))
+        if (abs(goal - cannon[player]) < cell * .3f) fire(player)
     }
 
     override fun step(dt: Float) {
@@ -156,6 +168,7 @@ class DroneSiege(host: GameView) : Game(host) {
         if (drones.none { it.alive }) {
             wave++
             buzzBoth(Arcade.Buzzes.SCORE)
+            sound("jingle", .6f)
             newWave()
         }
         if ((0..1).none { lives[it] > 0 }) end()
@@ -215,12 +228,14 @@ class DroneSiege(host: GameView) : Game(host) {
                 hit.alive = false
                 score[shot.player] += when (hit.row) { 0 -> 30; 1, 2 -> 20; else -> 10 } * wave
                 buzz(shot.player, Arcade.Buzzes.TICK)
+                sound("pop", .6f, .8f + hit.row * .1f)
                 it.remove()
                 continue
             }
             if (scoutX >= 0 && abs(shot.x - scoutX) < cell * .6f && abs(shot.y - h * .07f) < cell * .3f) {
                 score[shot.player] += listOf(50, 100, 150, 300).random()
                 buzz(shot.player, Arcade.Buzzes.SCORE)
+                sound("jingle", .5f, 1.5f)
                 scoutX = -1f
                 it.remove()
             }
@@ -240,6 +255,7 @@ class DroneSiege(host: GameView) : Game(host) {
                     lives[player]--
                     hitFlash[player] = 1.2f
                     buzz(player, if (lives[player] > 0) Arcade.Buzzes.MISS else Arcade.Buzzes.LOSE)
+                    sound("boom", .7f, 1.3f)
                     it.remove()
                     break
                 }
@@ -286,7 +302,7 @@ class DroneSiege(host: GameView) : Game(host) {
         val total = (0..1).filter { playing(it) }.map { score[it] }
         val top = total.maxOrNull() ?: 0
         val record = top > best
-        for (s in total) keep(host.context, s)
+        if (!host.preview) for (s in total) keep(host.context, s)
         val line = if (record) "New high score: $top" else "Best: ${max(best, top)}"
         if (playing(0) && playing(1)) {
             val winner = when {
@@ -343,7 +359,7 @@ class DroneSiege(host: GameView) : Game(host) {
             label(canvas, "${score[player]}", x, dp(26f), 24f, color(player), ArcadeTheme.MONO, align)
             label(canvas, "♥".repeat(max(0, lives[player])), x, ground + dp(28f), 16f, color(player), ArcadeTheme.MEDIUM, align)
         }
-        label(canvas, "Wave $wave · Best ${max(best, score.maxOrNull() ?: 0)}", w / 2, dp(26f), 13f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
+        label(canvas, "Wave $wave · Best ${max(best, score.maxOrNull() ?: 0)}", w / 2, dp(62f), 13f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
         if (waveBanner > 0) label(canvas, "Wave $wave", w / 2, h * .55f, 36f, withAlpha(ArcadeTheme.INK, min(1f, waveBanner)))
     }
 

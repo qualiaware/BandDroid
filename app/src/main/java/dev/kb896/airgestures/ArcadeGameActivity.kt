@@ -47,6 +47,7 @@ class ArcadeGameActivity : Activity() {
         super.onCreate(savedInstanceState)
         val id = intent.getStringExtra(EXTRA_GAME) ?: "paddle"
         val seats = listOf(Arcade.seat(this, 0), Arcade.seat(this, 1))
+        ArcadeSound.prepare(this)
         view = GameView(this, seats) { host -> Games.make(id, host) }
         setContentView(view)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -59,6 +60,9 @@ class ArcadeGameActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        val settings = Arcade.Settings(this)
+        Arcade.buzzScale = settings.buzz
+        ArcadeSound.enabled = settings.sound
         Arcade.start(view.seats, view)
         view.resume()
     }
@@ -67,6 +71,11 @@ class ArcadeGameActivity : Activity() {
         view.pause()
         Arcade.stop()
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        view.close()
+        super.onDestroy()
     }
 
     companion object {
@@ -84,10 +93,12 @@ object Games {
     val all = listOf(
         Info("paddle", "Paddle Duel", "Tilt to block. Pinch as it hits to smash."),
         Info("hoops", "Hoop Shot", "Hold a pinch, let go on the strong buzz."),
-        Info("draw", "Quickdraw", "Wait for the buzz. First pinch wins."),
+        Info("draw", "Quickdraw", "Wait for the buzz. First pinch fires."),
         Info("pop", "Pop Rush", "Aim with your arm, pinch to pop."),
         Info("beat", "Beat Lanes", "Swipe and pinch on the beat."),
         Info("siege", "Drone Siege", "Turn to aim, pinch to fire. High scores."),
+        Info("lock", "Lockpick", "Feel for the click, pinch to turn the pin."),
+        Info("fuse", "Hot Fuse", "Throw the bomb back before it blows."),
     )
 
     fun make(id: String, host: GameView): Game = when (id) {
@@ -96,6 +107,8 @@ object Games {
         "pop" -> PopRush(host)
         "beat" -> BeatLanes(host)
         "siege" -> DroneSiege(host)
+        "lock" -> Lockpick(host)
+        "fuse" -> HotFuse(host)
         else -> PaddleDuel(host)
     }
 }
@@ -144,7 +157,14 @@ abstract class Game(val host: GameView) {
         }
     }
 
-    fun buzz(player: Int, wire: String) = Arcade.buzz(player, wire)
+    fun buzz(player: Int, wire: String) {
+        if (!host.preview) Arcade.buzz(player, wire)
+    }
+    /** A sound effect (see [ArcadeSound]); a stream id for a loop, to stop with [ArcadeSound.stop]. */
+    fun sound(name: String, volume: Float = 1f, rate: Float = 1f, loop: Boolean = false) =
+        if (host.preview) 0 else ArcadeSound.play(name, volume, rate, loop)
+    /** The game paused (the menu, the result, the app behind) or went on: stop or restart loops and music. */
+    open fun paused(on: Boolean) {}
     fun buzzBoth(wire: String) {
         buzz(0, wire)
         buzz(1, wire)
@@ -184,19 +204,29 @@ abstract class Game(val host: GameView) {
 }
 
 /**
- * The game's surface: the frame loop, the players' forearms each frame, touch players, the
- * countdown and the result. It's also the [Arcade.Input] the bands report to.
+ * The game's surface: the frame loop, the players' forearms each frame (or their swipes, by the
+ * Arcade's settings), touch players, the countdown, the pause menu and the result. It's also the
+ * [Arcade.Input] the bands report to.
+ *
+ * With [preview] it plays itself in a lobby tile: both players the computer, drawn small, no
+ * countdown, no input, no buzzes or sound, a new game when one ends.
  */
-class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) -> Game) : View(context), Arcade.Input {
+class GameView(context: Context, val seats: List<Arcade.Seat>, val preview: Boolean = false, make: (GameView) -> Game) : View(context), Arcade.Input {
     val density = resources.displayMetrics.density
     /** How well the computer plays: 0 Easy, 1 Normal, 2 Hard. */
-    val level = Arcade.level(context)
+    val level = if (preview) 1 else Arcade.level(context)
     /** A touch player's finger: this many pixels count as one degree of forearm. */
     val pxPerDegree = 9f * density
+    private val settings = Arcade.Settings(context)
     private val game = make(this)
+    /** A preview draws the game smaller, as if on a landscape phone 760 dp wide, so it fits a tile. */
+    private var scale = 1f
 
-    private enum class Phase { COUNTDOWN, PLAY, OVER }
+    private enum class Phase { COUNTDOWN, PLAY, PAUSED, OVER }
     private var phase = Phase.COUNTDOWN
+    /** What a pause returns to. */
+    private var before = Phase.PLAY
+    private var started = false
     private var countdown = 0f
     private var lastCount = 0
     private var overAt = 0L
@@ -205,6 +235,10 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
     private var overTitle: String? = null
     private var running = false
     private var last = 0L
+
+    // Movement by thumb swipes: how far each player still has to glide, degrees (right, up).
+    private val glideX = DoubleArray(2)
+    private val glideY = DoubleArray(2)
 
     private val frame = object : Choreographer.FrameCallback {
         override fun doFrame(now: Long) {
@@ -217,34 +251,88 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
         }
     }
 
+    /** In front: a game in progress waits paused (the pause menu), else it starts. */
     fun resume() {
         if (running) return
         running = true
         last = 0L
-        if (phase != Phase.OVER) restart()
+        if (!started && width > 0) restart()
         Choreographer.getInstance().postFrameCallback(frame)
     }
 
+    /** Behind something: the frame loop stops and the game pauses. */
     fun pause() {
         running = false
         Choreographer.getInstance().removeFrameCallback(frame)
-        if (game is BeatLanes) game.stopMusic()
+        if (phase == Phase.PLAY || phase == Phase.COUNTDOWN) togglePause(true) else game.paused(true)
+    }
+
+    /** Leaving for good: the game's sounds stop. */
+    fun close() {
+        game.paused(true)
+        (game as? BeatLanes)?.stopMusic()
     }
 
     private fun restart() {
+        started = true
+        game.paused(true)
         game.begin()
         game.time = 0f
+        glideX.fill(0.0)
+        glideY.fill(0.0)
+        winner = null
+        if (preview) {
+            phase = Phase.PLAY
+            return
+        }
         phase = Phase.COUNTDOWN
         countdown = 3f
         lastCount = 4
-        winner = null
     }
 
+    private fun togglePause(on: Boolean) {
+        if (preview) return
+        if (on && (phase == Phase.PLAY || phase == Phase.COUNTDOWN)) {
+            before = phase
+            phase = Phase.PAUSED
+            game.paused(true)
+            game.sound("click")
+        } else if (!on && phase == Phase.PAUSED) {
+            phase = before
+            last = 0L
+            game.paused(false)
+            game.sound("blip")
+        }
+        invalidate()
+    }
+
+    private fun exit() {
+        game.paused(true)
+        (context as? Activity)?.finish()
+    }
+
+    private val swipes get() = settings.move == "swipes"
+    private val armGain get() = settings.armSpeed.toDouble()
+    private val upSign get() = if (settings.up == "forward") -1.0 else 1.0
+
     private fun tick(dt: Float) {
+        if (phase == Phase.PAUSED) return
         // Each band's forearm, every frame, also during the countdown (it settles the paddles).
+        // With swipes, the forearm is ignored and each swipe glides the player a step instead.
         for (player in seats.indices) {
+            if (preview || seats[player] !is Arcade.Seat.Band) continue
             val (dx, dy) = Arcade.pointer(player)
-            if ((dx != 0.0 || dy != 0.0) && phase != Phase.OVER) game.move(player, dx, dy)
+            if (phase == Phase.OVER) continue
+            if (swipes) {
+                val k = (dt * 9f).coerceAtMost(1f).toDouble()
+                val mx = glideX[player] * k
+                val my = glideY[player] * k
+                glideX[player] -= mx
+                glideY[player] -= my
+                if (abs(mx) > 1e-3 || abs(my) > 1e-3) game.move(player, mx, my)
+            } else if (dx != 0.0 || dy != 0.0) {
+                game.move(player, dx * armGain, dy * armGain * upSign)
+            }
         }
         when (phase) {
             Phase.COUNTDOWN -> {
@@ -252,16 +340,26 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
                 val count = kotlin.math.ceil(countdown).toInt()
                 if (count < lastCount) {
                     lastCount = count
-                    if (count > 0) game.buzzBoth(Arcade.Buzzes.COUNT) else game.buzzBoth(Arcade.Buzzes.GO)
+                    if (count > 0) {
+                        game.buzzBoth(Arcade.Buzzes.COUNT)
+                        game.sound("blip")
+                    } else {
+                        game.buzzBoth(Arcade.Buzzes.GO)
+                        game.sound("blip", rate = 1.5f)
+                    }
                 }
-                if (countdown <= 0f) phase = Phase.PLAY
+                if (countdown <= 0f) {
+                    phase = Phase.PLAY
+                    game.paused(false)
+                }
             }
             Phase.PLAY -> {
                 game.time += dt
                 for (player in seats.indices) if (game.isComputer(player)) game.computer(player, dt)
                 game.step(dt)
             }
-            Phase.OVER -> Unit
+            Phase.OVER -> if (preview && System.currentTimeMillis() - overAt > 1800) restart()
+            Phase.PAUSED -> Unit
         }
     }
 
@@ -273,6 +371,7 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
         overLine = line
         overTitle = title
         overAt = System.currentTimeMillis()
+        game.paused(true)
         for (player in seats.indices) {
             when (winner) {
                 null -> game.buzz(player, Arcade.Buzzes.SCORE)
@@ -280,7 +379,9 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
                 else -> game.buzz(player, Arcade.Buzzes.LOSE)
             }
         }
-        if (game is BeatLanes) game.stopMusic()
+        // A win for someone at a band or the screen sounds like one; losing to the computer doesn't.
+        val human = seats.indices.filter { !game.isComputer(it) }
+        game.sound(if (winner == null || winner in human || human.size == 2 || title != null) "jingle" else "lose")
     }
 
     /** After the result's been up a moment, a pinch or a tap plays again. */
@@ -289,12 +390,38 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        game.size(w.toFloat(), h.toFloat())
-        if (oldw == 0) restart()
+        if (preview) scale = (w / (760f * density)).coerceAtLeast(.2f)
+        game.size(w / scale, h / scale)
+        if (!started && running) restart()
     }
+
+    // The pause button, top centre, and the pause menu's buttons.
+    private val pauseX get() = width / 2f
+    private val pauseY get() = 26 * density
+    private val pauseR = 17 * density
+    private val buttons = listOf("Resume", "Restart", "Exit")
+    private val buttonRects = List(3) { RectF() }
+
+    private fun layoutButtons() {
+        val bw = 132 * density
+        val bh = 52 * density
+        val gap = 14 * density
+        val left = width / 2f - (bw * 3 + gap * 2) / 2
+        val top = height / 2f + 4 * density
+        buttonRects.forEachIndexed { i, r -> r.set(left + i * (bw + gap), top, left + i * (bw + gap) + bw, top + bh) }
+    }
+
+    private val buttonPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(ArcadeTheme.BACKGROUND)
+        if (preview) {
+            canvas.save()
+            canvas.scale(scale, scale)
+            game.draw(canvas)
+            canvas.restore()
+            return
+        }
         game.draw(canvas)
         when (phase) {
             Phase.COUNTDOWN -> {
@@ -302,6 +429,28 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
                 val count = kotlin.math.ceil(countdown).toInt().coerceAtLeast(1)
                 game.label(canvas, "$count", width / 2f, height / 2f, 96f, ArcadeTheme.INK)
                 game.label(canvas, seatLine(), width / 2f, height / 2f + 90 * density, 14f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
+                drawPauseButton(canvas)
+            }
+            Phase.PLAY -> drawPauseButton(canvas)
+            Phase.PAUSED -> {
+                shade(canvas, .78f)
+                game.label(canvas, "Paused", width / 2f, height / 2f - 46 * density, 40f, ArcadeTheme.INK)
+                layoutButtons()
+                buttonRects.forEachIndexed { i, r ->
+                    buttonPaint.style = Paint.Style.FILL
+                    buttonPaint.color = if (i == 0) ArcadeTheme.PLAYERS[0] else ArcadeTheme.FIELD
+                    canvas.drawRoundRect(r, r.height() / 2, r.height() / 2, buttonPaint)
+                    if (i != 0) {
+                        buttonPaint.style = Paint.Style.STROKE
+                        buttonPaint.strokeWidth = 1.5f * density
+                        buttonPaint.color = ArcadeTheme.LINE
+                        canvas.drawRoundRect(r, r.height() / 2, r.height() / 2, buttonPaint)
+                    }
+                    game.label(canvas, buttons[i], r.centerX(), r.centerY(), 17f, if (i == 0) ArcadeTheme.BACKGROUND else ArcadeTheme.INK)
+                }
+                if (seats.any { it is Arcade.Seat.Band }) {
+                    game.label(canvas, "Band: pinch to resume, middle pinch to exit", width / 2f, buttonRects[0].bottom + 30 * density, 13f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
+                }
             }
             Phase.OVER -> {
                 shade(canvas, .7f)
@@ -310,8 +459,30 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
                 game.label(canvas, title, width / 2f, height / 2f - 24 * density, 44f, color)
                 game.label(canvas, overLine, width / 2f, height / 2f + 22 * density, 16f, ArcadeTheme.INK, ArcadeTheme.MEDIUM)
                 game.label(canvas, "Pinch or tap to play again", width / 2f, height / 2f + 64 * density, 13f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
+                drawPauseButton(canvas, exit = true)
             }
-            Phase.PLAY -> Unit
+        }
+    }
+
+    /** Two bars in a ring (an X once the game is over: it leaves). */
+    private fun drawPauseButton(canvas: Canvas, exit: Boolean = false) {
+        buttonPaint.style = Paint.Style.FILL
+        buttonPaint.color = game.withAlpha(ArcadeTheme.FIELD, .85f)
+        canvas.drawCircle(pauseX, pauseY, pauseR, buttonPaint)
+        buttonPaint.style = Paint.Style.STROKE
+        buttonPaint.strokeWidth = 1.5f * density
+        buttonPaint.color = ArcadeTheme.LINE
+        canvas.drawCircle(pauseX, pauseY, pauseR, buttonPaint)
+        buttonPaint.color = ArcadeTheme.INK
+        buttonPaint.strokeWidth = 2.6f * density
+        buttonPaint.strokeCap = Paint.Cap.ROUND
+        val a = 5.5f * density
+        if (exit) {
+            canvas.drawLine(pauseX - a, pauseY - a, pauseX + a, pauseY + a, buttonPaint)
+            canvas.drawLine(pauseX - a, pauseY + a, pauseX + a, pauseY - a, buttonPaint)
+        } else {
+            canvas.drawLine(pauseX - 3.5f * density, pauseY - a, pauseX - 3.5f * density, pauseY + a, buttonPaint)
+            canvas.drawLine(pauseX + 3.5f * density, pauseY - a, pauseX + 3.5f * density, pauseY + a, buttonPaint)
         }
     }
 
@@ -325,14 +496,30 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
 
     // Arcade.Input: the bands.
     override fun press(player: Int, finger: String, down: Boolean) {
-        if (phase == Phase.OVER) {
-            if (down && finger == "index") again()
-            return
+        when (phase) {
+            Phase.OVER -> if (down && finger == "index") again() else if (down && finger == "middle") exit()
+            Phase.PAUSED -> if (down) { if (finger == "middle") exit() else togglePause(false) }
+            Phase.PLAY -> game.press(player, finger, down)
+            Phase.COUNTDOWN -> Unit
         }
-        if (phase == Phase.PLAY) game.press(player, finger, down)
     }
 
     override fun gesture(player: Int, label: String) {
+        // A thumb double tap pauses, from anywhere in the game.
+        if (label == "thumb double tap") {
+            if (phase == Phase.PAUSED) togglePause(false) else togglePause(true)
+            return
+        }
+        if (phase != Phase.PLAY && phase != Phase.COUNTDOWN) return
+        if (swipes && label.startsWith("swipe ")) {
+            val step = 5.0 * settings.swipeStep
+            when (label) {
+                "swipe left" -> glideX[player] -= step
+                "swipe right" -> glideX[player] += step
+                "swipe up" -> glideY[player] += step
+                "swipe down" -> glideY[player] -= step
+            }
+        }
         if (phase == Phase.PLAY) game.gesture(player, label)
     }
 
@@ -366,15 +553,45 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
         }
     }
 
+    private fun onPauseButton(x: Float, y: Float) = hypot(x - pauseX, y - pauseY) < pauseR + 14 * density
+
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (phase == Phase.OVER) {
-            if (event.actionMasked == MotionEvent.ACTION_UP) again()
-            return true
-        }
+        if (preview) return false
         val index = event.actionIndex
         val id = event.getPointerId(index)
-        when (event.actionMasked) {
+        val action = event.actionMasked
+        when (phase) {
+            Phase.PAUSED -> {
+                if (action == MotionEvent.ACTION_UP) {
+                    val x = event.x
+                    val y = event.y
+                    layoutButtons()
+                    when (buttonRects.indexOfFirst { it.contains(x, y) }) {
+                        0 -> togglePause(false)
+                        1 -> { game.paused(true); restart() }
+                        2 -> exit()
+                        else -> if (onPauseButton(x, y)) togglePause(false)
+                    }
+                }
+                fingers.clear()
+                return true
+            }
+            Phase.OVER -> {
+                if (action == MotionEvent.ACTION_UP) {
+                    if (onPauseButton(event.x, event.y)) exit() else again()
+                }
+                fingers.clear()
+                return true
+            }
+            else -> Unit
+        }
+        if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && onPauseButton(event.getX(index), event.getY(index))) {
+            togglePause(true)
+            fingers.clear()
+            return true
+        }
+        when (action) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val x = event.getX(index)
                 val y = event.getY(index)
@@ -391,7 +608,7 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, make: (GameView) 
                 val dy = y - finger.y
                 finger.x = x
                 finger.y = y
-                if (phase != Phase.OVER && (dx != 0f || dy != 0f)) game.touch(finger.player, Touch(Touch.MOVE, x, y, dx, dy, finger.downX, finger.downY, finger.downAt, density))
+                if (dx != 0f || dy != 0f) game.touch(finger.player, Touch(Touch.MOVE, x, y, dx, dy, finger.downX, finger.downY, finger.downAt, density))
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
                 val finger = fingers.remove(id) ?: return true
