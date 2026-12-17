@@ -162,11 +162,13 @@ class HotFuse(host: GameView) : Game(host) {
         // The fuse's spark.
         val (bx, by) = bomb()
         if (Random.nextFloat() < .7f) sparks += Spark(bx + blob * .3f, by - blob * .55f, (Random.nextFloat() - .5f) * blob * 2, -Random.nextFloat() * blob * 2, .3f, if (Random.nextBoolean()) 0xFFFFD27A.toInt() else 0xFFFF7A3D.toInt())
-        // Its owner's band ticks, faster and harder as it burns down.
+        // The fuse's clock on the bands: its owner's ticks hard, faster as it burns down; the
+        // other player feels it faintly.
         val left = (1 - burnt / fuse).coerceIn(0f, 1f)
         tickIn -= dt
         if (tickIn <= 0) {
-            buzz(owner, Arcade.Buzzes.pulse((120 + 135 * (1 - left)).toInt(), 28))
+            buzz(owner, Arcade.Buzzes.pulse((160 + 95 * (1 - left)).toInt(), 34 + (8 * (1 - left)).toInt()))
+            buzz(1 - owner, Arcade.Buzzes.pulse(70, 18))
             sound("tick", .3f + .4f * (1 - left), 1f + (1 - left) * .6f)
             tickIn = .09f + .66f * left
         }
