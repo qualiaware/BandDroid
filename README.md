@@ -101,6 +101,14 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
   seen), resting on the charger or switched off, with its wrist, battery, Test buzz and a
   connect switch; and **other bands** used before, to bring back (or swap in) without a new claim.
 
+**Gesture Lab** (in progress)
+- The band's **raw muscle readings** (sEMG, 8 channels, 2048 Hz), live, with what actually
+  arrives and what's missed, band battery use while they run, and every gesture name the band
+  sends, known or not.
+- **Recordings** saved as CSV (samples, gyro, the band's gestures and your own marks), for working
+  out new gestures. Recording and matching your own gestures, sharing them as files, and building
+  the good ones into the app come next.
+
 **Arcade** (its own tab; experimental, still changing)
 
 <p align="center"><img src="docs/images/arcade.webp" alt="The eight Arcade games" width="640"></p>
@@ -146,7 +154,7 @@ automation broadcasts, handwriting, firmware updates, two bands.
 
 ## Install
 
-Get `banddroid.apk` from [Releases](https://github.com/qualiaware/BandDroid/releases/latest).
+Get the APK (`BandDroid-<version>.apk`) from [Releases](https://github.com/qualiaware/BandDroid/releases/latest).
 Moving from Air Gestures: there, Setup › Export the key and Back up settings; here, Setup ›
 Import and Restore settings.
 Android 13+, arm64. BandDroid has its own app ID (`cc.qualia.banddroid`), so it installs next to

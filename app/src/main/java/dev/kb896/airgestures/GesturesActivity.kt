@@ -181,6 +181,11 @@ class GesturesActivity : GestureScreen() {
         every.addView(navRow(R.drawable.ic_mouse_pointer_click, "Mouse mode", detail = "$mouseSet set") {
             open<MouseLayerActivity>()
         })
+        // BandDroid: Gesture Lab (raw muscle readings, toward new gestures).
+        every.addView(navRow(R.drawable.ic_activity, "Gesture Lab",
+            detail = if (BandService.instance?.labLink()?.emgWanted == true) "Readings on" else null) {
+            open<LabActivity>()
+        })
 
         switching.removeAllViews()
         if (list.profiles.size > 1) {
