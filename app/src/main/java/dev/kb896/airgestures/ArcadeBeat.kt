@@ -57,6 +57,21 @@ class BeatLanes(host: GameView) : Game(host) {
         judgedFor.fill(0f)
         lastBeat = -99
         startedAt = 0L
+        pausedAt = 0L
+    }
+
+    private var pausedAt = 0L
+
+    /** The pause menu: the song stops where it is and goes on from there. */
+    override fun paused(on: Boolean) {
+        if (on) {
+            if (pausedAt == 0L) pausedAt = System.nanoTime()
+            track?.let { runCatching { it.pause() } }
+        } else if (pausedAt != 0L) {
+            if (startedAt != 0L) startedAt += System.nanoTime() - pausedAt
+            pausedAt = 0L
+            track?.let { runCatching { it.play() } }
+        }
     }
 
     /** The chart: busier as the song goes on; swipes a beat apart at least (they take longer to make). */
@@ -124,6 +139,9 @@ class BeatLanes(host: GameView) : Game(host) {
     }
 
     private fun startMusic() {
+        startedAt = System.nanoTime()
+        // A lobby preview keeps time without playing the song.
+        if (host.preview) return
         val pcm = music()
         track = runCatching {
             AudioTrack.Builder()

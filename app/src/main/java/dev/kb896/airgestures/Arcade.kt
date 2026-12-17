@@ -96,6 +96,54 @@ object Arcade {
         setSeat(context, 1, other?.let { Seat.Band(it) } ?: if (mine == Seat.Touch) Seat.Computer else Seat.Touch)
     }
 
+    /**
+     * The Arcade's own settings (Arcade › Settings): how players move (the forearm, or thumb
+     * swipes that step), how far each moves, which way is up, how strong the buzzes are, sound.
+     */
+    class Settings(context: Context) {
+        private val prefs = prefs(context)
+        /** "arm" (the forearm aims) or "swipes" (each thumb swipe steps). */
+        var move: String
+            get() = prefs.getString("banddroid.arcade.move", "arm") ?: "arm"
+            set(value) = prefs.edit().putString("banddroid.arcade.move", value).apply()
+        /** The forearm's gain: 0.5 (slow) … 2 (fast). */
+        var armSpeed: Float
+            get() = prefs.getFloat("banddroid.arcade.arm_speed", 1f)
+            set(value) = prefs.edit().putFloat("banddroid.arcade.arm_speed", value).apply()
+        /** A swipe's step: 0.5 (short) … 2 (long). */
+        var swipeStep: Float
+            get() = prefs.getFloat("banddroid.arcade.swipe_step", 1f)
+            set(value) = prefs.edit().putFloat("banddroid.arcade.swipe_step", value).apply()
+        /** Up on the screen: "raise" (raise the forearm) or "forward" (tip it forward, like pushing a stick away). */
+        var up: String
+            get() = prefs.getString("banddroid.arcade.up", "raise") ?: "raise"
+            set(value) = prefs.edit().putString("banddroid.arcade.up", value).apply()
+        /** Buzz strength: 0.4 (light) … 1.6 (strong). */
+        var buzz: Float
+            get() = prefs.getFloat("banddroid.arcade.buzz", 1f)
+            set(value) = prefs.edit().putFloat("banddroid.arcade.buzz", value).apply()
+        var sound: Boolean
+            get() = prefs.getBoolean("banddroid.arcade.sound", true)
+            set(value) = prefs.edit().putBoolean("banddroid.arcade.sound", value).apply()
+    }
+
+    /** The buzz strength while a game is open (from [Settings.buzz]). */
+    @Volatile
+    var buzzScale = 1f
+
+    /** A buzz pattern made stronger or lighter: each pulse's strength, and a little of its length. */
+    fun scaled(wire: String, scale: Float): String {
+        if (scale == 1f) return wire
+        return wire.split(',').joinToString(",") { pulse ->
+            val parts = pulse.split(':')
+            if (parts.size != 3) return@joinToString pulse
+            val ms = parts[0].toIntOrNull() ?: return@joinToString pulse
+            val strength = parts[1].toIntOrNull() ?: return@joinToString pulse
+            val length = (ms * (1 + (scale - 1) * .6f)).toInt().coerceIn(20, 2000)
+            "$length:${(strength * scale).toInt().coerceIn(1, 255)}:${parts[2]}"
+        }
+    }
+
     /** A seat's name for the lobby: the band's (Left band, Band 4F2A), Touch or Computer. */
     fun seatName(context: Context, seat: Seat) = when (seat) {
         is Seat.Band -> Bands.name(context, seat.slot)
@@ -163,28 +211,32 @@ object Arcade {
     /** A buzz on player [player]'s band (see [Buzzes]); nothing for touch or the computer. */
     fun buzz(player: Int, wire: String) {
         val seat = seats.getOrNull(player) as? Seat.Band ?: return
-        BandService.instance?.arcadeBuzz(seat.slot, wire)
+        BandService.instance?.arcadeBuzz(seat.slot, scaled(wire, buzzScale))
     }
 
     /** The games' buzz vocabulary, `ms:strength(1–255):gap` (see [Buzz.Pattern.wire]). */
     object Buzzes {
         /** The lightest touch: something is near, a beat. */
-        const val SOFT = "20:90:0"
+        const val SOFT = "30:140:0"
         /** A crisp tick: a step on a meter, a bubble under the cursor. */
-        const val TICK = "25:170:0"
+        const val TICK = "35:200:0"
         /** A solid hit: the ball on your paddle, a pop. */
-        const val HIT = "45:255:0"
+        const val HIT = "60:255:0"
+        /** The sweet spot: long and full. */
+        const val STRONG = "140:255:0"
         /** Two quick: a point, a basket. */
-        const val SCORE = "40:230:70,40:230:0"
+        const val SCORE = "50:255:70,50:255:0"
         /** A long low one: you missed. */
-        const val MISS = "260:150:0"
+        const val MISS = "280:170:0"
         /** Go! */
-        const val GO = "140:255:0"
+        const val GO = "160:255:0"
         /** The countdown's steps. */
-        const val COUNT = "60:200:0"
+        const val COUNT = "60:210:0"
         /** You won the game. */
-        const val WIN = "70:255:90,70:255:90,240:255:0"
+        const val WIN = "70:255:90,70:255:90,260:255:0"
         /** You lost the game. */
-        const val LOSE = "400:120:0"
+        const val LOSE = "420:140:0"
+        /** A ticking clock (a fuse, a lock's pin): strength 1–255 by how close. */
+        fun pulse(strength: Int, ms: Int = 30) = "$ms:${strength.coerceIn(1, 255)}:0"
     }
 }

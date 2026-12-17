@@ -121,6 +121,7 @@
         <activity android:name=".PracticeActivity" android:exported="false" />
         <!-- BandDroid: the Arcade. Games stay landscape and keep running through a fold or unfold. -->
         <activity android:name=".ArcadeActivity" android:exported="false" />
+        <activity android:name=".ArcadeSettingsActivity" android:exported="false" />
         <activity
             android:name=".ArcadeGameActivity"
             android:exported="false"

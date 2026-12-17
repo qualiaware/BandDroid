@@ -107,8 +107,8 @@ class PaddleDuel(host: GameView) : Game(host) {
         y += vy * dt
         trail.addLast(x to y)
         if (trail.size > 10) trail.removeFirst()
-        if (y < radius) { y = radius; vy = abs(vy) }
-        if (y > h - radius) { y = h - radius; vy = -abs(vy) }
+        if (y < radius) { y = radius; vy = abs(vy); sound("tick", .4f, .6f) }
+        if (y > h - radius) { y = h - radius; vy = -abs(vy); sound("tick", .4f, .6f) }
 
         // The ball coming at a player: their band ticks, faster as it nears.
         val player = if (vx < 0) 0 else 1
@@ -143,6 +143,7 @@ class PaddleDuel(host: GameView) : Game(host) {
         vy = speed * sin(angle)
         x = if (player == 0) face + radius else face - radius
         buzz(player, if (smash) Arcade.Buzzes.SCORE else Arcade.Buzzes.HIT)
+        if (smash) sound("laser", .6f, .7f) else sound("blip", .6f, .8f + Random.nextFloat() * .2f)
         computerAim = (Random.nextFloat() - .5f) * half * skill(2.6f, 1.4f, .9f)
     }
 
@@ -150,6 +151,7 @@ class PaddleDuel(host: GameView) : Game(host) {
         score[scorer]++
         buzz(1 - scorer, Arcade.Buzzes.MISS)
         buzz(scorer, Arcade.Buzzes.SCORE)
+        sound("thud")
         receiver = 1 - scorer
         if (score[scorer] >= target) finish(scorer, "${score[0]} – ${score[1]}") else newServe()
     }
@@ -204,6 +206,7 @@ class HoopShot(host: GameView) : Game(host) {
     private val message = arrayOf("", "")
     private val messageFor = FloatArray(2)
     private val computerIn = FloatArray(2)
+    private val zoneBuzz = FloatArray(2)
 
     private fun width(player: Int) = (.075f - streak[player] * .006f).coerceAtLeast(.04f)
 
@@ -252,6 +255,7 @@ class HoopShot(host: GameView) : Game(host) {
         made[player] = good
         points[player] = if (perfect) 3 else if (good) 2 else 0
         flight[player] = 0f
+        sound("swish", .5f, 1.4f)
     }
 
     override fun computer(player: Int, dt: Float) {
@@ -275,8 +279,19 @@ class HoopShot(host: GameView) : Game(host) {
                 if (power[player] <= 0f) { power[player] = 0f; rising[player] = true }
                 val now = abs(power[player] - zone[player]) <= width(player)
                 val step = (power[player] * 6).toInt()
-                if (now && !inZone[player]) buzz(player, Arcade.Buzzes.HIT)
-                else if (step != lastStep[player] && !now) buzz(player, Arcade.Buzzes.SOFT)
+                zoneBuzz[player] -= dt
+                if (now && !inZone[player]) {
+                    // The sweet spot: a long full buzz, then a strong one again while it lasts.
+                    buzz(player, Arcade.Buzzes.STRONG)
+                    zoneBuzz[player] = .16f
+                    sound("blip", .5f, 1.6f)
+                } else if (now && zoneBuzz[player] <= 0) {
+                    buzz(player, Arcade.Buzzes.HIT)
+                    zoneBuzz[player] = .1f
+                } else if (step != lastStep[player] && !now) {
+                    buzz(player, Arcade.Buzzes.TICK)
+                    sound("tick", .35f, .7f + power[player] * .8f)
+                }
                 inZone[player] = now
                 lastStep[player] = step
             }
@@ -301,10 +316,13 @@ class HoopShot(host: GameView) : Game(host) {
         if (made[player]) {
             streak[player]++
             buzz(player, if (points[player] == 3) Arcade.Buzzes.WIN else Arcade.Buzzes.SCORE)
+            sound("swish")
+            if (points[player] == 3) sound("jingle", .5f, 1.3f)
             message[player] = if (points[player] == 3) "Perfect +3" else "+2"
         } else {
             streak[player] = 0
-            buzz(player, "90:110:0")
+            buzz(player, "120:200:0")
+            sound("rim")
             message[player] = "Off the rim"
         }
         messageFor[player] = 1f
@@ -315,9 +333,9 @@ class HoopShot(host: GameView) : Game(host) {
         stroke.color = ArcadeTheme.LINE
         stroke.strokeWidth = dp(1.5f)
         // The divider starts under the timer.
-        canvas.drawLine(w / 2, dp(48f), w / 2, h, stroke)
+        canvas.drawLine(w / 2, dp(84f), w / 2, h, stroke)
         val left = (length - time).coerceAtLeast(0f)
-        label(canvas, "${left.toInt()}", w / 2, dp(26f), 16f, if (left < 10) ArcadeTheme.BAD else ArcadeTheme.DIM, ArcadeTheme.MONO)
+        label(canvas, "${left.toInt()}", w / 2, dp(66f), 16f, if (left < 10) ArcadeTheme.BAD else ArcadeTheme.DIM, ArcadeTheme.MONO)
         for (player in 0..1) drawSide(canvas, player)
     }
 
@@ -374,130 +392,6 @@ class HoopShot(host: GameView) : Game(host) {
         } else if (!holding[player] && flight[player] < 0 && !isComputer(player) && time < 6) {
             label(canvas, "Hold a pinch", cx, h * .5f, 14f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
         }
-    }
-}
-
-/**
- * BandDroid: Quickdraw. Both players wait; after a random moment both bands buzz at once and the
- * first index pinch wins the round. Pinch early and the other player gets it. With every player on
- * a band the screen stays dark: you only feel it. First to 3.
- */
-class Quickdraw(host: GameView) : Game(host) {
-    private val target = 3
-    private val score = IntArray(2)
-    private enum class State { WAIT, GO, RESULT }
-    private var state = State.WAIT
-    private var waitFor = 0f
-    private var goAt = 0f
-    private var resultFor = 0f
-    private var roundWinner: Int? = null
-    private var line = ""
-    private val computerAt = FloatArray(2)
-
-    /** Nobody needs the screen to see Go: every player is on a band. */
-    private val blind get() = !isTouch(0) && !isTouch(1)
-
-    override fun begin() {
-        score.fill(0)
-        round()
-    }
-
-    private fun round() {
-        state = State.WAIT
-        waitFor = 1.8f + Random.nextFloat() * 3.4f
-        roundWinner = null
-        line = ""
-    }
-
-    override fun press(player: Int, finger: String, down: Boolean) {
-        if (!down || finger != "index") return
-        when (state) {
-            State.WAIT -> {
-                // Too soon: the round goes to the other player.
-                buzz(player, Arcade.Buzzes.MISS)
-                award(1 - player, "${name(player)} was too soon")
-            }
-            State.GO -> {
-                val ms = ((time - goAt) * 1000).toInt()
-                buzz(1 - player, Arcade.Buzzes.LOSE)
-                award(player, "$ms ms")
-            }
-            State.RESULT -> Unit
-        }
-    }
-
-    private fun award(player: Int, why: String) {
-        score[player]++
-        buzz(player, Arcade.Buzzes.SCORE)
-        roundWinner = player
-        line = why
-        state = State.RESULT
-        resultFor = 2f
-    }
-
-    override fun computer(player: Int, dt: Float) {
-        if (state == State.GO && time >= computerAt[player]) press(player, "index", true)
-    }
-
-    override fun step(dt: Float) {
-        when (state) {
-            State.WAIT -> {
-                waitFor -= dt
-                if (waitFor <= 0) {
-                    state = State.GO
-                    goAt = time
-                    buzzBoth(Arcade.Buzzes.GO)
-                    for (player in 0..1) computerAt[player] = time + skill(.36f, .22f, .17f) + Random.nextFloat() * skill(.3f, .22f, .12f)
-                }
-            }
-            State.GO -> if (time - goAt > 3f) {
-                roundWinner = null
-                line = "Nobody drew"
-                state = State.RESULT
-                resultFor = 1.5f
-            }
-            State.RESULT -> {
-                resultFor -= dt
-                if (resultFor <= 0) {
-                    val leader = (0..1).firstOrNull { score[it] >= target }
-                    if (leader != null) finish(leader, "${score[0]} – ${score[1]}") else round()
-                }
-            }
-        }
-    }
-
-    override fun draw(canvas: Canvas) {
-        label(canvas, "${score[0]}", w / 4, h * .14f, 48f, color(0), ArcadeTheme.MONO)
-        label(canvas, "${score[1]}", w * 3 / 4, h * .14f, 48f, color(1), ArcadeTheme.MONO)
-        val r = min(w, h) * .2f
-        when (state) {
-            State.WAIT -> {
-                stroke.color = ArcadeTheme.LINE
-                stroke.strokeWidth = dp(3f)
-                canvas.drawCircle(w / 2, h / 2, r, stroke)
-                label(canvas, if (blind) "Feel for the buzz" else "Wait for Go", w / 2, h / 2, 18f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
-            }
-            State.GO -> {
-                if (blind) {
-                    stroke.color = ArcadeTheme.LINE
-                    stroke.strokeWidth = dp(3f)
-                    canvas.drawCircle(w / 2, h / 2, r, stroke)
-                    label(canvas, "Feel for the buzz", w / 2, h / 2, 18f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
-                } else {
-                    fill.color = ArcadeTheme.GOOD
-                    canvas.drawCircle(w / 2, h / 2, r, fill)
-                    label(canvas, "GO", w / 2, h / 2, 48f, ArcadeTheme.BACKGROUND)
-                }
-            }
-            State.RESULT -> {
-                val winner = roundWinner
-                fill.color = if (winner == null) ArcadeTheme.FIELD else color(winner)
-                canvas.drawCircle(w / 2, h / 2, r, fill)
-                label(canvas, winner?.let { "P${it + 1}" } ?: "–", w / 2, h / 2, 40f, if (winner == null) ArcadeTheme.DIM else ArcadeTheme.BACKGROUND)
-                label(canvas, line, w / 2, h / 2 + r + dp(28f), 16f, ArcadeTheme.INK, ArcadeTheme.MEDIUM)
-            }
-        }
-        label(canvas, "First to $target", w / 2, h - dp(18f), 12f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
     }
 }
 
@@ -574,6 +468,7 @@ class PopRush(host: GameView) : Game(host) {
         bubble.popped = 0f
         score[player] += if (bubble.gold) 3 else 1
         buzz(player, if (bubble.gold) Arcade.Buzzes.SCORE else Arcade.Buzzes.HIT)
+        sound("pop", .8f, if (bubble.gold) 1.4f else .9f + Random.nextFloat() * .3f)
     }
 
     override fun computer(player: Int, dt: Float) {
@@ -657,6 +552,6 @@ class PopRush(host: GameView) : Game(host) {
         label(canvas, "${score[0]}", dp(36f), dp(30f), 28f, color(0), ArcadeTheme.MONO)
         label(canvas, "${score[1]}", w - dp(36f), dp(30f), 28f, color(1), ArcadeTheme.MONO)
         val left = (length - time).coerceAtLeast(0f)
-        label(canvas, "${left.toInt()}", w / 2, dp(26f), 16f, if (left < 10) ArcadeTheme.BAD else ArcadeTheme.DIM, ArcadeTheme.MONO)
+        label(canvas, "${left.toInt()}", w / 2, dp(66f), 16f, if (left < 10) ArcadeTheme.BAD else ArcadeTheme.DIM, ArcadeTheme.MONO)
     }
 }
