@@ -66,6 +66,10 @@ class BandLink(
     @Volatile private var linkUp = false
     /** The session of the current attempt reached "connected". */
     @Volatile private var live = false
+    /** BandDroid: Gesture Lab readings (raw sEMG) wanted, kept over reconnects; when last turned on. */
+    @Volatile var emgWanted = false
+        private set
+    @Volatile private var emgAt = 0L
 
     /**
      * This band once the phone is bonded to it: by its address (as it last connected, else as
@@ -179,6 +183,36 @@ class BandLink(
     /** Close the open draw session, if any (`@draw-cancelled`). */
     fun cancelDrawing() = synchronized(lock) {
         if (handle != 0L) Bridge.cancelDrawing(handle)
+    }
+
+    /**
+     * BandDroid: Gesture Lab readings on or off. They come back on after a reconnect, unless the
+     * link dropped within [EMG_GRACE_MS] of turning them on (the band may not take them).
+     */
+    fun setEmg(on: Boolean) {
+        emgWanted = on
+        if (on) emgAt = SystemClock.elapsedRealtime()
+        // About 32 KB/s: the shortest connection interval while readings are on.
+        runCatching {
+            gatt?.requestConnectionPriority(if (on) BluetoothGatt.CONNECTION_PRIORITY_HIGH else BluetoothGatt.CONNECTION_PRIORITY_BALANCED)
+        }
+        thread(name = "band-emg") { send("emg") { Bridge.setEmg(it, on, now()) } }
+    }
+
+    /** The Lab's readings (see rust/bridge/src/lab.rs); null when not connected. */
+    fun emgStatus(): JSONObject? = synchronized(lock) {
+        if (handle == 0L) return null
+        JSONObject(Bridge.emgStatus(handle, now()))
+    }
+
+    fun emgRecord(on: Boolean) = synchronized(lock) { if (handle != 0L) Bridge.emgRecord(handle, on) }
+
+    fun emgMark(label: String) = synchronized(lock) { if (handle != 0L) Bridge.emgMark(handle, label, now()) }
+
+    /** Write the finished recording as CSV to [path]; throws when there is none. */
+    fun emgSave(path: String, header: String) = synchronized(lock) {
+        check(handle != 0L) { "not connected" }
+        Bridge.emgSave(handle, path, header)
     }
 
     /** `{"palm", "roll"}` right now (nulls: no fresh reading); null when not connected. */
@@ -429,6 +463,10 @@ class BandLink(
                 Bridge.setTeaching(handle, teaching)
                 Bridge.setDragTeaching(handle, dragTeaching)
                 runCatching { Bridge.setWritingLayer(handle, HandwritingLayer.json(context)) }
+                if (emgWanted) {
+                    Bridge.setEmg(handle, true, now())
+                    runCatching { gatt?.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
+                }
                 prefs.probe.takeIf { it.isNotEmpty() }?.let {
                     Bridge.setProbe(handle, it)
                     log("probing stream flags $it")
@@ -493,6 +531,10 @@ class BandLink(
             if (attempt == generation) log("link: ${e.message}")
         }
         closedAt[slot] = SystemClock.elapsedRealtime()
+        if (emgWanted && closedAt[slot] - emgAt < EMG_GRACE_MS) {
+            emgWanted = false
+            log("emg readings off: the link dropped right after turning them on")
+        }
         // Refused before it ever connected: try again soon (the settle wait still applies).
         val again = if (live) 2000L else 500L
         main.post { if (attempt == generation) retry(again) }
@@ -562,6 +604,8 @@ class BandLink(
         val PSM_CHARACTERISTIC: UUID = UUID.fromString("2d41da7c-82b6-42aa-b34e-e2e01df8cc1a")
         /** How long after a channel closed the band takes a new one (measured; see runChannel). */
         const val CHANNEL_SETTLE_MS = 2000L
+        /** BandDroid: a link lost this soon after turning readings on turns them off. */
+        const val EMG_GRACE_MS = 20_000L
 
         /**
          * When each band's last input channel closed ([SystemClock.elapsedRealtime]): for the

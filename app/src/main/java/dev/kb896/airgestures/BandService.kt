@@ -784,6 +784,8 @@ class BandService : Service() {
     fun cancelDrawing() = all().forEach { it.link.cancelDrawing() }
     /** The palm right now on the band the home screen shows (calibration). */
     fun palmNow() = shown()?.link?.palmNow()
+    /** BandDroid: the band the home screen shows, for the Gesture Lab's readings. */
+    fun labLink() = shown()?.link
     /** The drawings changed: the bands match against the new ones. */
     fun drawingsChanged() {
         val library = Drawings.load(this)

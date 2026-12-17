@@ -82,6 +82,14 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
   seen), resting on the charger or switched off, with its wrist, battery, Test buzz and a
   connect switch; and **other bands** used before, to bring back (or swap in) without a new claim.
 
+**Gesture Lab** (in progress)
+- The band's **raw muscle readings** (sEMG, 8 channels, 2048 Hz), live, with what actually
+  arrives and what's missed, band battery use while they run, and every gesture name the band
+  sends, known or not.
+- **Recordings** saved as CSV (samples, gyro, the band's gestures and your own marks), for working
+  out new gestures. Recording and matching your own gestures, sharing them as files, and building
+  the good ones into the app come next.
+
 **Arcade** (its own tab)
 - **Two-player games for the bands**, landscape, sized for any screen and kept running through a
   fold or unfold. Each player is a band, the touch screen or the computer.

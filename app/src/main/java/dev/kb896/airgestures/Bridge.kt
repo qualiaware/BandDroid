@@ -161,4 +161,12 @@ object Bridge {
     /** After a failure: the next encryption guess worth a fresh channel, or -1. */
     @JvmStatic external fun claimNextGuess(handle: Long): Int
     @JvmStatic external fun claimClose(handle: Long)
+    // BandDroid: Gesture Lab readings (rust/bridge/src/lab.rs).
+    /** Raw sEMG on or off; returns bytes to write (none before the band is streaming). */
+    @JvmStatic external fun setEmg(handle: Long, on: Boolean, now: Double): ByteArray
+    @JvmStatic external fun emgStatus(handle: Long, now: Double): String
+    @JvmStatic external fun emgRecord(handle: Long, on: Boolean)
+    @JvmStatic external fun emgMark(handle: Long, label: String, now: Double)
+    /** The finished recording as CSV to [path], [header] lines first; throws when there is none. */
+    @JvmStatic external fun emgSave(handle: Long, path: String, header: String)
 }

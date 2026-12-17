@@ -22,6 +22,7 @@ pub mod claim;
 pub mod fieldtext;
 pub mod firmware;
 mod jni_api;
+pub mod lab;
 pub mod meta;
 pub mod metaauth;
 mod palmlive;
@@ -100,6 +101,8 @@ pub struct Connection {
     mouse_pending: (f64, f64),
     /// The index and middle pinches held right now, from the band's raw press and release.
     mouse_buttons: [bool; 2],
+    /// BandDroid: Gesture Lab readings (raw sEMG).
+    lab: lab::Lab,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -186,6 +189,7 @@ impl Connection {
             pointer: pointer::AirPointer::default(),
             mouse_pending: (0.0, 0.0),
             mouse_buttons: [false; 2],
+            lab: lab::Lab::default(),
         })
     }
 
@@ -301,6 +305,7 @@ impl Connection {
             && !self.teaching
             && !self.drag_teaching
             && !self.mouse
+            && !self.lab.wanted
             && now - self.last_palm_query.get() > PALM_SCREEN_HOLD
     }
 
@@ -599,6 +604,38 @@ impl Connection {
         self.last_palm_query.set(now);
         let roll = self.roll.fresh(now);
         serde_json::json!({"roll": roll, "palm": roll.map(|_| self.controls.palm(now).key())}).to_string()
+    }
+
+    /// BandDroid: Gesture Lab readings (raw sEMG) on or off; the bytes to write. Before the
+    /// input subscription it is only remembered: the subscription asks for it.
+    pub fn set_emg(&mut self, on: bool, now: f64) -> Result<Vec<u8>, String> {
+        let bytes = self.session.set_raw_emg_enabled(on, now).map_err(|e| e.to_string())?;
+        self.lab.set_wanted(on);
+        self.log.push(format!("emg readings {}", if on { "requested" } else { "off" }));
+        Ok(bytes)
+    }
+
+    /// BandDroid: the Lab's readings as JSON (see `lab::Lab::status_json`).
+    pub fn emg_status(&self, now: f64) -> String {
+        self.lab.status_json(now)
+    }
+
+    /// BandDroid: start or stop a Lab recording.
+    pub fn emg_record(&mut self, on: bool) {
+        self.lab.record(on);
+    }
+
+    /// BandDroid: a label in the Lab recording at `now`.
+    pub fn emg_mark(&mut self, label: &str, now: f64) {
+        self.lab.mark(label, now);
+    }
+
+    /// BandDroid: write the finished Lab recording as CSV to `path`, `header` lines first.
+    pub fn emg_save(&self, path: &str, header: &str) -> Result<(), String> {
+        let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
+        let mut out = std::io::BufWriter::new(file);
+        self.lab.save(&mut out, header).map_err(|e| e.to_string())?;
+        std::io::Write::flush(&mut out).map_err(|e| e.to_string())
     }
 
     /// Before the first `request`: also ask the band for these stream flags (comma-separated,
@@ -975,6 +1012,10 @@ impl Connection {
     }
 
     fn on_event(&mut self, event: &Event, now: f64) -> Result<Vec<u8>, String> {
+        self.lab.on_event(event, now);
+        if let Event::RawEmgFailure(message) = event {
+            self.log.push(format!("emg: {message}"));
+        }
         match event {
             Event::Connected => {
                 self.live = true;

@@ -1001,3 +1001,72 @@ pub extern "system" fn Java_dev_kb896_airgestures_Bridge_claimClose<'local>(
         drop(unsafe { Box::from_raw(handle as *mut Claim) });
     }
 }
+
+// ---- BandDroid: Gesture Lab readings ----
+
+/// Raw sEMG readings on or off; bytes to write (see `Connection::set_emg`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_setEmg<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    on: jboolean,
+    now: jdouble,
+) -> jbyteArray {
+    let result = unsafe { connection(handle) }.set_emg(on != 0, now);
+    bytes_out(&mut env, result)
+}
+
+/// The Lab's readings as JSON (see `lab::Lab::status_json`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_emgStatus<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    now: jdouble,
+) -> jstring {
+    let json = unsafe { connection(handle) }.emg_status(now);
+    string_out(&mut env, json)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_emgRecord<'local>(
+    _env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    on: jboolean,
+) {
+    unsafe { connection(handle) }.emg_record(on != 0);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_emgMark<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    label: JString<'local>,
+    now: jdouble,
+) {
+    match env.get_string(&label) {
+        Ok(label) => unsafe { connection(handle) }.emg_mark(&String::from(label), now),
+        Err(error) => throw(&mut env, &error.to_string()),
+    }
+}
+
+/// Write the finished recording as CSV to `path`; throws when there is none or it can't be written.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kb896_airgestures_Bridge_emgSave<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    path: JString<'local>,
+    header: JString<'local>,
+) {
+    let (Ok(path), Ok(header)) = (env.get_string(&path).map(String::from), env.get_string(&header).map(String::from)) else {
+        throw(&mut env, "bad arguments");
+        return;
+    };
+    if let Err(message) = unsafe { connection(handle) }.emg_save(&path, &header) {
+        throw(&mut env, &message);
+    }
+}

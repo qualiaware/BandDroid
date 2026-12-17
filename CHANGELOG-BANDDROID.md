@@ -2,6 +2,18 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.12.0
+
+- **Gesture Lab** (Gestures › Gesture Lab), the first step toward new gestures such as snaps or a
+  closed fist: the band's raw muscle readings (sEMG, 8 channels at 2048 samples a second), live.
+  - Readings on or off. They stay on until switched off and come back after a reconnect, unless
+    the link dropped right after turning them on. The battery saver stays off while they run.
+  - A bar per channel, the samples per second actually arriving, and frames missed.
+  - Record up to 2 minutes, drop labelled marks while recording, and save it as CSV: every
+    sample, the gyro, and the gestures the band named, on the band's clock.
+  - Band battery since readings went on, and the drain per hour after 10 minutes.
+  - Every gesture name the band sends, with a count, including names BandDroid doesn't know.
+
 ## 0.11.1
 
 - Updates: the APK attached to a release can have any name (such as BandDroid-0.11.1.apk). The
