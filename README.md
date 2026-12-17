@@ -89,7 +89,8 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
   each player's timing learned as they play), **Drone Siege** for a high score (turn the arm
   to move, pinch to fire, ticks as a bomb falls toward you), **Lockpick** (push to a pin, lift until
   it clicks) and **Hot Fuse** (pass the bomb back before it blows, or before it's too hot to hold).
-  One player plays the computer, or plays alone in the games that allow it.
+  Each game asks how to play when it opens: alone (where it allows), against the computer, or
+  two players, with a prompt to connect player 2's band.
 - A pause menu in every game (button, or a thumb double tap), a gallery lobby where each game
   plays itself, and Arcade-only settings: forearm or thumb-swipe movement with their own speeds,
   up as raise or tip forward, buzz strength, sound effects (synthesised in the app).

@@ -46,9 +46,15 @@ class ArcadeGameActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val id = intent.getStringExtra(EXTRA_GAME) ?: "paddle"
-        // Nobody as player 2 only where the game can be played alone; elsewhere the computer plays.
-        val solo = Games.info(id).solo
-        val seats = listOf(Arcade.seat(this, 0), Arcade.seat(this, 1)).map { if (it == Arcade.Seat.Nobody && !solo) Arcade.Seat.Computer else it }
+        // Player 2 by the mode picked for this game: nobody (only where the game can be played
+        // alone), the computer, or the other player's band or the touch screen.
+        val mode = intent.getStringExtra(EXTRA_MODE) ?: Arcade.MODE_COMPUTER
+        val second = when (mode) {
+            Arcade.MODE_SOLO -> if (Games.info(id).solo) Arcade.Seat.Nobody else Arcade.Seat.Computer
+            Arcade.MODE_TWO -> Arcade.partner(this)
+            else -> Arcade.Seat.Computer
+        }
+        val seats = listOf(Arcade.seat(this, 0), second)
         ArcadeSound.prepare(this)
         view = GameView(this, seats) { host -> Games.make(id, host) }
         setContentView(view)
@@ -64,7 +70,7 @@ class ArcadeGameActivity : Activity() {
         super.onResume()
         val settings = Arcade.Settings(this)
         Arcade.buzzScale = settings.buzz
-        ArcadeSound.enabled = settings.sound
+        ArcadeSound.volume = settings.volume
         Arcade.start(view.seats, view)
         view.resume()
     }
@@ -82,9 +88,11 @@ class ArcadeGameActivity : Activity() {
 
     companion object {
         const val EXTRA_GAME = "game"
+        const val EXTRA_MODE = "mode"
 
-        fun open(context: Context, game: String) =
-            context.startActivity(Intent(context, ArcadeGameActivity::class.java).putExtra(EXTRA_GAME, game))
+        /** Opens [game] in [mode] ([Arcade.MODE_SOLO], [Arcade.MODE_COMPUTER] or [Arcade.MODE_TWO]). */
+        fun open(context: Context, game: String, mode: String) =
+            context.startActivity(Intent(context, ArcadeGameActivity::class.java).putExtra(EXTRA_GAME, game).putExtra(EXTRA_MODE, mode))
     }
 }
 

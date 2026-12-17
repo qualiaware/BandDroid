@@ -88,16 +88,26 @@ object Arcade {
 
     fun setLevel(context: Context, level: Int) = prefs(context).edit().putInt(LEVEL, level.coerceIn(0, 2)).apply()
 
-    /** One player: player 2 is the computer, or nobody. */
-    fun solo(context: Context) = seat(context, 1).let { it == Seat.Computer || it == Seat.Nobody }
+    // How a game is played, picked when it's opened: alone, against the computer, or two players.
+    const val MODE_SOLO = "solo"
+    const val MODE_COMPUTER = "computer"
+    const val MODE_TWO = "two"
+    private const val MODE = "banddroid.arcade.mode."
 
-    /** One player (player 2 the computer) or two (player 2 another band, else the touch screen). */
-    fun setSolo(context: Context, solo: Boolean) {
-        if (solo) return if (solo(context)) Unit else setSeat(context, 1, Seat.Computer)
-        if (!solo(context)) return
+    /** The mode last picked for [game], to offer first next time. */
+    fun mode(context: Context, game: String) = prefs(context).getString(MODE + game, null)
+
+    fun setMode(context: Context, game: String, mode: String) = prefs(context).edit().putString(MODE + game, mode).apply()
+
+    /**
+     * Player 2 in a two-player game: as chosen (a band or the touch screen), else another band
+     * than player 1's, else the touch screen.
+     */
+    fun partner(context: Context): Seat {
+        val chosen = seat(context, 1)
+        if (chosen is Seat.Band || chosen == Seat.Touch) return chosen
         val mine = seat(context, 0)
-        val other = Bands.inOrder(context).firstOrNull { mine != Seat.Band(it) }
-        setSeat(context, 1, other?.let { Seat.Band(it) } ?: if (mine == Seat.Touch) Seat.Computer else Seat.Touch)
+        return Bands.inOrder(context).firstOrNull { mine != Seat.Band(it) }?.let { Seat.Band(it) } ?: Seat.Touch
     }
 
     /**
@@ -126,9 +136,10 @@ object Arcade {
         var buzz: Float
             get() = prefs.getFloat("banddroid.arcade.buzz", 1f)
             set(value) = prefs.edit().putFloat("banddroid.arcade.buzz", value).apply()
-        var sound: Boolean
-            get() = prefs.getBoolean("banddroid.arcade.sound", true)
-            set(value) = prefs.edit().putBoolean("banddroid.arcade.sound", value).apply()
+        /** Sound effects and music: 0 (off) … 1 (full). Earlier versions kept only on/off. */
+        var volume: Float
+            get() = prefs.getFloat("banddroid.arcade.volume", if (prefs.getBoolean("banddroid.arcade.sound", true)) .3f else 0f)
+            set(value) = prefs.edit().putFloat("banddroid.arcade.volume", value.coerceIn(0f, 1f)).apply()
     }
 
     /** The buzz strength while a game is open (from [Settings.buzz]). */
