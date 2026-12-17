@@ -17,14 +17,16 @@ private const val IMPORT = 3
 private const val SIGN_IN = 4
 /** The file picker's request code for exporting the owner key. */
 private const val EXPORT = 5
-/** The file pickers' request codes for the settings backup. */
-private const val BACKUP = 6
-private const val RESTORE = 7
+/** The steps in groups, by title: the band, its key, and the phone (the rest). */
+private val GROUPS = listOf(
+    "Band" to setOf("Meta sign-in", "Claim a band", "Bluetooth", "Bluetooth and notifications", "Companion link", "Forget the band", "Remove this band", "Add a second band"),
+    "Band key" to setOf("Owner key", "Export the key"),
+    "Phone" to null,
+)
 
 /** Setup: the owner key, the permissions and the system settings the band needs. */
 class SetupActivity : Screen() {
     private lateinit var steps: LinearLayout
-    private lateinit var bandVibration: LinearLayout
     /** The claim state the steps were last drawn for. */
     private var drawnClaiming = false
     private val watch: (BandService.State) -> Unit = { state -> if (state.claiming != drawnClaiming) render() }
@@ -36,21 +38,11 @@ class SetupActivity : Screen() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        steps = column(gap = 14f)
-        bandVibration = column()
-        val band = column().apply {
-            // BandDroid: every band, in use and used before.
-            addView(navRow(R.drawable.ic_bluetooth, "Your bands") { open<BandsActivity>() })
-            addView(bandVibration)
-            addView(navRow(R.drawable.ic_zap, "Band firmware updates") { open<FirmwareActivity>() })
-            addView(navRow(R.drawable.ic_pencil, "Personal words") { open<PersonalWordsActivity>() })
-            addView(navRow(R.drawable.ic_info, "Licenses") { open<LicensesActivity>() })
-        }
-        show(pageColumn().apply {
-            addView(card(null, steps))
-            addView(card(null, band))
-        }, title = "Setup")
-        renderBandVibration()
+        // BandDroid 0.11: Your bands and Band firmware are in Settings, Back up and restore has its
+        // own page there, Band vibration and Notification vibration are in Buzzes, Personal words
+        // in Handwriting, Licenses in About.
+        steps = column(gap = 12f)
+        show(pageColumn().apply { addView(steps) }, title = "Setup")
     }
 
     override fun onResume() {
@@ -71,43 +63,45 @@ class SetupActivity : Screen() {
         // With two bands this page is about the one the home screen shows.
         titleView?.text = bandTitle("Setup")
         steps.removeAllViews()
-        Setup.steps(this).forEach { steps.addView(stepRow(it)) }
+        val all = Setup.steps(this)
+        val pending = all.count { it.required && !it.done }
+        if (pending > 0) steps.addView(note(if (pending == 1) "1 step left" else "$pending steps left"))
+        for ((group, titles) in GROUPS) {
+            val mine = all.filter { step -> if (titles == null) GROUPS.none { it.second?.contains(step.title) == true } else step.title in titles }
+            if (mine.isEmpty()) continue
+            steps.addView(card(group, list().apply { mine.forEach { addView(stepRow(it)) } }))
+        }
     }
 
-    private fun renderBandVibration() {
-        bandVibration.removeAllViews()
-        val enabled = Prefs(this).bandVibration
-        bandVibration.addView(settingRow(
-            "Band vibration",
-            "Use the band's haptics for app feedback",
-            onOff(enabled) { on ->
-                Prefs(this).bandVibration = on
-                BandService.instance?.setBandVibration(on)
-                renderBandVibration()
-            },
-        ))
-        val notifications = Prefs(this).notificationVibration
-        bandVibration.addView(settingRow(
-            "Notification vibration",
-            "Buzz the band for new phone notifications; needs notification access",
-            onOff(notifications) { on ->
-                Prefs(this).notificationVibration = on
-                renderBandVibration()
-                render()
-            },
-        ))
-        // BandDroid: buzz patterns, the battery saver and the rest are in Settings (Home's top right).
-    }
-
+    /** A step: a check (done) or an empty box (to do), or its own icon for an optional one; then its button. */
     private fun stepRow(step: Step) = row(gap = 12f).apply {
-        addView(icon(step.icon ?: if (step.done) R.drawable.ic_shield_check else R.drawable.ic_circle_alert, 16f, if (step.done) Cb.INK_900 else Cb.INK_500))
-        addView(column(gap = 3f).apply {
-            addView(Cb.text(context, 14f, R.font.geist_medium, Cb.INK_900).apply { text = step.title })
-            addView(Cb.text(context, 12f, color = Cb.INK_500).apply { text = step.detail })
+        minimumHeight = dpi(54f)
+        setPadding(0, dpi(8f), 0, dpi(8f))
+        val box = android.widget.FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(dpi(26f), dpi(26f))
+            when {
+                !step.required && step.icon != null -> addView(icon(step.icon, 18f, Cb.INK_500), android.widget.FrameLayout.LayoutParams(dpi(18f), dpi(18f), android.view.Gravity.CENTER))
+                step.done -> {
+                    background = FringeDrawable(context, 8f, Cb.INK_900)
+                    addView(icon(R.drawable.ic_check, 16f, Cb.ON_INK), android.widget.FrameLayout.LayoutParams(dpi(16f), dpi(16f), android.view.Gravity.CENTER))
+                }
+                else -> background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp(8f)
+                    setStroke(maxOf(1, dpi(1.5f)), Cb.INK_400, dp(3f), dp(3f))
+                }
+            }
+        }
+        addView(box)
+        addView(column(gap = 2f).apply {
+            addView(Cb.text(context, 16f, color = Cb.INK_900).apply { text = step.title })
+            addView(Cb.text(context, 13f, color = Cb.INK_500).apply {
+                text = step.detail
+                setLineSpacing(0f, 1.2f)
+            })
         }, weighted())
         val action = step.action
         if ((step.always || !step.done) && step.button != null && action != null) {
-            addView(pill(step.button) { action(this@SetupActivity) }.first)
+            addView(pill(step.button, solid = step.required && !step.done) { action(this@SetupActivity) }.first)
         }
     }
 
@@ -206,75 +200,13 @@ class SetupActivity : Screen() {
         )
     }
 
-    /** Save the settings (not the key) to a file the user picks. */
-    fun backup() = startActivityForResult(
-        Intent(Intent.ACTION_CREATE_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/json")
-            .putExtra(Intent.EXTRA_TITLE, "banddroid-settings.json"),
-        BACKUP,
-    )
-
-    fun restore() = startActivityForResult(
-        Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),
-        RESTORE,
-    )
-
-    private fun settings(): Backup.Settings {
-        val prefs = Prefs(this)
-        return Backup.Settings(
-            Profiles.load(this),
-            prefs.calls(),
-            prefs.hand,
-            Profiles.speak(this),
-            Profiles.vibrate(this),
-            Profiles.sequences(this),
-            Profiles.band(this),
-            Profiles.sharedDrawings(this),
-            Drawings.load(this),
-            drawingsFrame = DrawingLibrary.FRAME,
-            drawingsReteach = Drawings.toReteach(this),
-            devices = Profiles.devices(this),
-            bandVibration = prefs.bandVibration,
-            notificationVibration = prefs.notificationVibration,
-        )
-    }
-
-    /** Replace the settings with a backup's, and give the band the new mapping. */
-    private fun apply(settings: Backup.Settings) {
-        val prefs = Prefs(this)
-        // The drawings first (their file is the source of truth), then the profiles and the shared
-        // drawings' actions in one edit, so the two never disagree.
-        // Drawings taught in the old frame (or from a backup that didn't say) go on the re-teach note.
-        settings.drawings?.let { restored ->
-            Drawings.replace(applicationContext, restored, DrawingLibrary.restoredReteach(settings.drawingsFrame, restored.names, settings.drawingsReteach))
-        }
-        Profiles.updateDrawingActions(applicationContext) { _, shared -> settings.profiles to (settings.sharedDrawings ?: shared) }
-        // Every gesture: the backup's call action, else its default (not what was set before).
-        for ((key, id) in Backup.restoredCalls(settings.calls)) Gesture.of(key)?.let { prefs.setCallAction(it, id) }
-        prefs.hand = settings.hand
-        Profiles.setSpeak(this, settings.speak)
-        Profiles.setVibrate(this, settings.vibrate)
-        prefs.bandVibration = settings.bandVibration
-        prefs.notificationVibration = settings.notificationVibration
-        BandService.instance?.setBandVibration(settings.bandVibration)
-        settings.sequences?.let { restored -> Profiles.updateSequences(applicationContext) { restored } }
-        settings.devices?.let { restored -> Profiles.updateDevices(applicationContext) { restored } }
-        Profiles.updateBand(applicationContext) { settings.band }
-        BandService.instance?.drawingsChanged()
-        BandService.instance?.remap()
-        renderBandVibration()
-        log("restored the settings: ${settings.profiles.profiles.size} profiles")
-        render()
-    }
-
     /** A second band, on the other wrist: this page is about it next (claim it, or import its key). */
     /** BandDroid: a spare for the same wrist (sharing its profiles) or a band for the other one. */
     fun addBand() = choose(
         "Add a second band",
         listOf(
-            Option("Spare for the same wrist", Bands.mode(this) == "spare", R.drawable.ic_rotate_cw, detail = "Swap when one is low"),
-            Option("On the other wrist", Bands.mode(this) == "both", R.drawable.ic_hand, detail = "Both at once"),
+            Option("Take turns", Bands.mode(this) == "spare", R.drawable.ic_rotate_cw, detail = "Same wrist"),
+            Option("One each wrist", Bands.mode(this) == "both", R.drawable.ic_hand, detail = "Both at once"),
         ),
         heading = "Wearing",
         note = "Profiles follow the wrist. Next, claim it here (band in pairing mode) or import its key.",
@@ -292,7 +224,7 @@ class SetupActivity : Screen() {
             if (two) "Remove the ${name.lowercase()}?" else "Forget the band?",
             "Its key, the Bluetooth pairing and the companion link are removed from this phone" +
                 (if (two) "; the other band stays. " else ". ") +
-                "It stays under Your bands, to use again later. " +
+                "It stays under Bands, to use again later. " +
                 "The band keeps its owner: to use it with Meta's apps again, hold its button for about 16 seconds to factory reset it.",
             if (two) "Remove" else "Forget",
         ) { forget(two, name) }
@@ -347,37 +279,6 @@ class SetupActivity : Screen() {
             val uris = data.clipData?.let { clip -> (0 until clip.itemCount).map { clip.getItemAt(it).uri } }
                 ?: listOfNotNull(data.data)
             log(Identity.import(this, uris))
-        }
-        if (requestCode == BACKUP && resultCode == RESULT_OK) {
-            log(
-                runCatching {
-                    val uri = data?.data ?: throw IllegalStateException("no file chosen")
-                    // A new file: plain "w", which every document provider takes.
-                    contentResolver.openOutputStream(uri, "w")?.use { it.write(Backup.write(settings()).toByteArray()) }
-                        ?: throw IllegalStateException("couldn't open the file")
-                    "backed up the settings"
-                }.getOrElse { "backup failed: ${it.message}" },
-            )
-        }
-        if (requestCode == RESTORE && resultCode == RESULT_OK) {
-            val text = runCatching {
-                // A backup is a few kilobytes; anything past 1 MB isn't one (and isn't read whole).
-                contentResolver.openInputStream(data?.data ?: return@runCatching null)?.use { input ->
-                    input.readNBytes(1_000_001).takeIf { it.size <= 1_000_000 }?.decodeToString()
-                }
-            }.getOrNull()
-            val settings = text?.let(Backup::read)
-            if (settings == null) {
-                log("that file isn't a settings backup")
-            } else {
-                val n = settings.profiles.profiles.size
-                confirm(
-                    "Restore settings?",
-                    "Replace your profiles, During calls, wrist, switches and Band vibration setting with this backup's " +
-                        "$n ${if (n == 1) "profile" else "profiles"}. The owner key stays as it is.",
-                    "Restore",
-                ) { apply(settings) }
-            }
         }
         if (requestCode == EXPORT && resultCode == RESULT_OK) {
             val uri = data?.data

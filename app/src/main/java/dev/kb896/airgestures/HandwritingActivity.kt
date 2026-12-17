@@ -69,7 +69,7 @@ class HandwritingActivity : GestureScreen() {
         on.addView(Cb.text(this, 13f, color = Cb.INK_500).apply {
             text = when {
                 writer == null -> "Write letters with a finger on a table or your leg, into the text field in focus."
-                BandService.instance?.bandWrites(writer) == false -> "Needs band firmware build 64 or later: Setup › Band firmware updates"
+                BandService.instance?.bandWrites(writer) == false -> "Needs band firmware build 64 or later: Settings › Band firmware"
                 !WriteService.enabled(this@HandwritingActivity) -> "Turn on its accessibility service to start"
                 else -> "In a text field, write letters on a table with a finger."
             }
@@ -225,7 +225,7 @@ class HandwritingActivity : GestureScreen() {
             confirm(
                 "Update the band first",
                 "The band's firmware has no handwriting model. Handwriting came with firmware build 64; " +
-                    "update the band in Setup › Band firmware updates, then turn this on.",
+                    "update the band in Settings › Band firmware, then turn this on.",
                 "Open firmware",
             ) { Bands.select(this, slot); open<FirmwareActivity>() }
             return

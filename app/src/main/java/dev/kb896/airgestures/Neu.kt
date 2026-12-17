@@ -2,12 +2,10 @@ package dev.kb896.airgestures
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -48,26 +46,44 @@ object Cb {
     fun followSystem(context: Context) =
         context.getSystemService(android.app.UiModeManager::class.java).setApplicationNightMode(android.app.UiModeManager.MODE_NIGHT_AUTO)
 
-    val INK_900 get() = if (dark) 0xFFEDEDF0.toInt() else 0xFF111214.toInt()
-    val INK_800 get() = if (dark) 0xFFDCDDE1.toInt() else 0xFF1E1F21.toInt()
-    val INK_700 get() = if (dark) 0xFFC8CACF.toInt() else 0xFF2A2B2E.toInt()
-    val INK_500 get() = if (dark) 0xFF9EA1A7.toInt() else 0xFF5C5E63.toInt()
-    val INK_400 get() = if (dark) 0xFF888B91.toInt() else 0xFF7C7F85.toInt()
-    val INK_300 get() = if (dark) 0xFF5E6166.toInt() else 0xFFA3A5AA.toInt()
-    /**
-     * The page: CargoBolt's lightest tone (ink-25 #f0f0f2) instead of ink-100, so
-     * the band's product video (its white regraded to exactly this) sits on the
-     * page with no frame (#f1f1f3 is what the phone's decoder makes of it).
-     * Still the light source: highlights are pure white. Dark: a near-black grey, so the
-     * soft shadows still have somewhere darker to fall.
-     */
-    val PAGE get() = if (dark) 0xFF1B1C1F.toInt() else 0xFFF1F1F3.toInt()
-    val HAIRLINE get() = if (dark) 0x26FFFFFF else 0x21111214 // rgba(17,18,20,.13)
-    val NEU_LIGHT get() = if (dark) 0x12FFFFFF else 0xC7FFFFFF.toInt() // rgba(255,255,255,.78)
-    val NEU_DARK get() = if (dark) 0x8C000000.toInt() else 0x33111214 // rgba(17,18,20,.20)
-    val SOLID_DROP get() = if (dark) 0x99000000.toInt() else 0x42111214 // rgba(17,18,20,.26)
-    /** BandDroid: text on a solid ink fill (an active pill): white, or dark ink in dark mode. */
-    val ON_INK get() = if (dark) 0xFF111214.toInt() else 0xFFFFFFFF.toInt()
+    // BandDroid 0.11: the "Fringe Glass" tokens (dark first, with a light twin). Names kept from
+    // CargoBolt so every screen picks the new look up from here.
+    val INK_900 get() = if (dark) 0xFFF4F4F6.toInt() else 0xFF111214.toInt()
+    val INK_800 get() = if (dark) 0xFFE4E4EA.toInt() else 0xFF1E1F21.toInt()
+    val INK_700 get() = if (dark) 0xFFCDCDD6.toInt() else 0xFF2A2B2E.toInt()
+    /** Secondary text: details, values. */
+    val INK_500 get() = if (dark) 0xFFA9A9B6.toInt() else 0xFF5C5E66.toInt()
+    /** Tertiary: chevrons, times, quiet captions. */
+    val INK_400 get() = if (dark) 0xFF77778A.toInt() else 0xFF85878F.toInt()
+    val INK_300 get() = if (dark) 0xFF55556A.toInt() else 0xFFA3A5AD.toInt()
+    /** The page behind everything. */
+    val PAGE get() = if (dark) 0xFF06060C.toInt() else 0xFFF3F3F6.toInt()
+    /** A bottom sheet or dialog. */
+    val SHEET get() = if (dark) 0xFF121218.toInt() else 0xFFFFFFFF.toInt()
+    /** A glass card's fill and border, and the line between its rows. */
+    val GLASS get() = if (dark) 0x0EFFFFFF else 0xB3FFFFFF.toInt()
+    val HAIRLINE get() = if (dark) 0x1CFFFFFF else 0x1A111214
+    val DIVIDER get() = if (dark) 0x12FFFFFF else 0x12111214
+    /** A lead icon's box, a segmented control's track, an off toggle. */
+    val TRACK get() = if (dark) 0x10FFFFFF else 0x0F111214
+    /** An off toggle's track. */
+    val TRACK_STRONG get() = if (dark) 0x26FFFFFF else 0x24111214
+    /** The floating tab bar. */
+    val BAR get() = if (dark) 0xF2101016.toInt() else 0xF5FFFFFF.toInt()
+    /** An outline button's border. */
+    val OUTLINE get() = if (dark) 0x59FFFFFF else 0x47111214
+    /** Text on a solid fill (the white button in dark, the black one in light). */
+    val ON_INK get() = if (dark) 0xFF06060C.toInt() else 0xFFFFFFFF.toInt()
+    /** The fringe: red to the left, blue to the right, at 85 %, on what is selected and one hero per screen. */
+    const val FRINGE_RED = 0xD9FF3B3B.toInt()
+    const val FRINGE_BLUE = 0xD93B7BFF.toInt()
+    /** A problem worth fixing (amber), and a destructive action. */
+    const val WARN = 0xFFFFB84D.toInt()
+    val STOP_TEXT get() = if (dark) 0xFFFF8A8A.toInt() else 0xFFD93B3B.toInt()
+    // Kept for the screens that still draw soft shadows (the overlays over other apps).
+    val NEU_LIGHT get() = if (dark) 0x12FFFFFF else 0xC7FFFFFF.toInt()
+    val NEU_DARK get() = if (dark) 0x8C000000.toInt() else 0x33111214
+    val SOLID_DROP get() = if (dark) 0x99000000.toInt() else 0x42111214
 
     /** A status: neon fill with its near-black label (never neon on the page tone). */
     enum class Signal(val fill: Int, val label: Int) {
@@ -115,19 +131,19 @@ object Cb {
         includeFontPadding = false
     }
 
-    /** The 10 px uppercase micro label above every field and stat. */
+    /** The caption above every group and stat: Geist Mono, caps, 11 sp, 8 % tracking. */
     fun label(context: Context, text: String) =
-        text(context, 10f, R.font.geist_medium, INK_500, .10f).apply { this.text = text.uppercase() }
+        text(context, 11f, R.font.geist_mono_regular, INK_500, .08f).apply { this.text = text.uppercase() }
 
     /** Numbers a user compares: Geist Mono, tabular. */
     fun data(context: Context, size: Float = 17f) =
         text(context, size, R.font.geist_mono_medium, INK_900, 0f).apply { fontFeatureSettings = "tnum" }
 
-    /** A panel: hairline only, 14 dp radius, no shadow. */
-    fun hairlineCard(context: Context, radius: Float = 14f) = GradientDrawable().apply {
+    /** A glass panel: a faint fill and a hairline border, 22 dp radius. */
+    fun hairlineCard(context: Context, radius: Float = 22f) = GradientDrawable().apply {
         cornerRadius = dp(context, radius)
-        setStroke(maxOf(1, dp(context, .75f).toInt()), HAIRLINE)
-        setColor(Color.TRANSPARENT)
+        setStroke(maxOf(1, dp(context, 1f).toInt()), HAIRLINE)
+        setColor(GLASS)
     }
 
     /** Status chip: a small bright plate on the grey page. */
@@ -147,21 +163,21 @@ object Cb {
 }
 
 /**
- * A soft-UI shape (tokens/elevation.css): raised sits on the page (white
- * highlight top-left, ink shadow bottom-right), pushed is pressed into it
- * (the same pair as inset shadows). [pressed] 0…1 cross-fades between them.
- * Solid (ink-filled) shapes use the single drop shadow and the darker press.
- * The shape is drawn inset by [margin] so the outer shadows fit in the bounds.
+ * A button or chip shape. BandDroid 0.11 ("Fringe Glass"): an outline pill on its [fill] (the page
+ * by default); [solid] fills it with [fill] and gives it the fringe, a 2 dp red edge to the left
+ * and a blue one to the right. [pressed] 0…1 latches an outline shape on: a brighter fill and the
+ * fringe. The shape is drawn inset by [margin] so the fringe fits in the bounds. ([soft] is kept
+ * for callers; it no longer changes anything.)
  */
 class NeuDrawable(
     context: Context,
     private val radiusDp: Float,
     private val fill: Int = Cb.PAGE,
     private val solid: Boolean = false,
-    private val soft: Boolean = true,
+    @Suppress("unused") private val soft: Boolean = true,
 ) : Drawable() {
     private val density = context.resources.displayMetrics.density
-    val margin = (8 * density).toInt()
+    val margin = (2 * density).toInt()
     var pressed = 0f
         set(value) {
             field = value.coerceIn(0f, 1f)
@@ -170,11 +186,13 @@ class NeuDrawable(
     private var animator: ValueAnimator? = null
 
     private val shape = RectF()
-    private val path = Path()
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
-    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = maxOf(1f, density)
+    }
 
-    /** Animate to raised (false) or pushed (true). */
+    /** Animate to off (false) or latched on (true). */
     fun press(down: Boolean) {
         animator?.cancel()
         animator = ValueAnimator.ofFloat(pressed, if (down) 1f else 0f).apply {
@@ -185,66 +203,25 @@ class NeuDrawable(
         }
     }
 
-    private fun blurred(color: Int, blurPx: Float, alpha: Float) = shadowPaint.apply {
-        this.color = color
-        this.alpha = (Color.alpha(color) * alpha).toInt()
-        // A CSS blur radius is about twice the Gaussian sigma; BlurMaskFilter takes ~1.7σ.
-        maskFilter = BlurMaskFilter(maxOf(.5f, blurPx * .85f), BlurMaskFilter.Blur.NORMAL)
-    }
-
     override fun draw(canvas: Canvas) {
         shape.set(bounds)
         shape.inset(margin.toFloat(), margin.toFloat())
         val radius = minOf(radiusDp * density, shape.height() / 2)
-        path.reset()
-        path.addRoundRect(shape, radius, radius, Path.Direction.CW)
-        val d = density
-        val raised = 1f - pressed
-
-        if (raised > 0f) {
-            if (solid) {
-                drawOffset(canvas, radius, 2 * d, 3 * d, blurred(Cb.SOLID_DROP, 7 * d, raised))
-            } else {
-                val (lo, dx, dy, lb, db) = if (soft) listOf(2f, 3f, 4f, 4f, 7f) else listOf(1f, 1.5f, 2f, 2f, 3f)
-                drawOffset(canvas, radius, -lo * d, -lo * d, blurred(Cb.NEU_LIGHT, lb * d, raised))
-                drawOffset(canvas, radius, dx * d, dy * d, blurred(Cb.NEU_DARK, db * d, raised))
-            }
-        }
-        canvas.drawPath(path, fillPaint)
-        if (pressed > 0f) {
-            canvas.save()
-            canvas.clipPath(path)
-            if (solid) {
-                drawInset(canvas, 2 * d, 3 * d, blurred(0x6B000000, 5 * d, pressed))
-                drawInset(canvas, -1.5f * d, -1.5f * d, blurred(0x1AFFFFFF, 3 * d, pressed))
-            } else {
-                val (dx, dy, db, lo, lb) = if (soft) listOf(2f, 3f, 5f, 2f, 4f) else listOf(1.5f, 2f, 3f, 1.5f, 3f)
-                drawInset(canvas, dx * d, dy * d, blurred(Cb.NEU_DARK, db * d, pressed))
-                drawInset(canvas, -lo * d, -lo * d, blurred(Cb.NEU_LIGHT, lb * d, pressed))
-            }
-            canvas.restore()
-        }
-    }
-
-    private fun drawOffset(canvas: Canvas, radius: Float, dx: Float, dy: Float, paint: Paint) {
-        canvas.save()
-        canvas.translate(dx, dy)
+        val fringe = if (solid) 1f else pressed
+        if (fringe > 0f) Fringe.drawEdges(canvas, shape, radius, 2 * density, paint, fringe)
+        paint.color = fill
+        paint.alpha = Color.alpha(fill)
         canvas.drawRoundRect(shape, radius, radius, paint)
-        canvas.restore()
-    }
-
-    /** An inner shadow: the frame around the shape, offset, blurred, clipped to the shape. */
-    private fun drawInset(canvas: Canvas, dx: Float, dy: Float, paint: Paint) {
-        val frame = Path().apply {
-            val outer = RectF(shape).apply { inset(-shape.height(), -shape.height()) }
-            addRect(outer, Path.Direction.CW)
-            addPath(path)
-            fillType = Path.FillType.EVEN_ODD
+        if (!solid) {
+            if (pressed > 0f) {
+                paint.color = Cb.INK_900
+                paint.alpha = (0x22 * pressed).toInt()
+                canvas.drawRoundRect(shape, radius, radius, paint)
+            }
+            stroke.color = Cb.OUTLINE
+            val half = stroke.strokeWidth / 2
+            canvas.drawRoundRect(shape.left + half, shape.top + half, shape.right - half, shape.bottom - half, radius, radius, stroke)
         }
-        canvas.save()
-        canvas.translate(dx, dy)
-        canvas.drawPath(frame, paint)
-        canvas.restore()
     }
 
     override fun setAlpha(alpha: Int) = Unit
