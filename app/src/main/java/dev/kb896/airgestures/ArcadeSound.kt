@@ -25,12 +25,13 @@ object ArcadeSound {
     private var pool: SoundPool? = null
     private val ids = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private val ready = HashSet<Int>()
+    /** The Arcade's volume (Arcade settings), 0 … 1; 0 plays nothing. */
     @Volatile
-    var enabled = true
+    var volume = .3f
 
     /** Make (first time) and load every sound; call early, as loading takes a moment. */
     fun prepare(context: Context) {
-        enabled = Arcade.Settings(context).sound
+        volume = Arcade.Settings(context).volume
         if (pool != null) return
         val soundPool = SoundPool.Builder()
             .setMaxStreams(10)
@@ -50,11 +51,12 @@ object ArcadeSound {
 
     /** Play [name] once; a stream id, to stop a loop with [stop]. */
     fun play(name: String, volume: Float = 1f, rate: Float = 1f, loop: Boolean = false): Int {
-        if (!enabled) return 0
+        if (this.volume <= 0f) return 0
         val soundPool = pool ?: return 0
         val id = ids[name] ?: return 0
         if (synchronized(ready) { id !in ready }) return 0
-        return soundPool.play(id, volume, volume, 1, if (loop) -1 else 0, rate.coerceIn(.5f, 2f))
+        val level = (volume * this.volume).coerceIn(0f, 1f)
+        return soundPool.play(id, level, level, 1, if (loop) -1 else 0, rate.coerceIn(.5f, 2f))
     }
 
     fun stop(stream: Int) {
