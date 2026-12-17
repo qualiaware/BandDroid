@@ -76,6 +76,8 @@ jobs:
           adb shell wm size 904x2316
           adb shell wm density 420
           adb install -r -g "$APK"
+          # No "Viewing full screen" hint over the full-screen games.
+          adb shell settings put secure immersive_mode_confirmations confirmed
           adb logcat -c
           shot() {
             name=$1; activity=$2; shift 2
