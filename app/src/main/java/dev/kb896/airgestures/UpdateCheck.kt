@@ -28,7 +28,7 @@ object UpdateCheck {
     private const val TAG = "BandDroidUpdate"
     private const val PREFS = "update_check"
     private const val CHANNEL = "updates"
-    private const val NOTIFICATION_ID = 4711
+    const val NOTIFICATION_ID = 4711
     const val EVERY_MS = 2L * 60 * 60 * 1000
     private const val API = "https://api.github.com/repos/qualiaware/BandDroid/releases/latest"
     const val APK = "https://github.com/qualiaware/BandDroid/releases/latest/download/banddroid.apk"
@@ -63,7 +63,7 @@ object UpdateCheck {
             if (!newer(release.tag, version(app))) return@Thread
             val told = prefs.getString("notified", "") == release.tag
             prefs.edit().putString("notified", release.tag).putString("notes", release.notes).apply()
-            if (!told) notify(app, release)
+            if (!told && Notice.UPDATES.on(app)) notify(app, release)
             then?.invoke()
         }.start()
     }

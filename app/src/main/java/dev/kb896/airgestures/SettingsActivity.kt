@@ -14,6 +14,7 @@ class SettingsActivity : Screen() {
     private lateinit var gestures: LinearLayout
     private lateinit var battery: LinearLayout
     private lateinit var mouse: LinearLayout
+    private lateinit var notices: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -21,10 +22,12 @@ class SettingsActivity : Screen() {
         gestures = column(gap = 22f)
         battery = column(gap = 22f)
         mouse = column(gap = 22f)
+        notices = column(gap = 22f)
         show(pageColumn().apply {
             addView(card("Gestures", gestures))
             addView(card("Mouse", mouse))
             addView(card("Battery", battery))
+            addView(card("Notifications", notices))
             addView(card("Look", look))
         }, title = "Settings")
     }
@@ -121,6 +124,16 @@ class SettingsActivity : Screen() {
             BatteryLog.clear(this, slot)
             render()
         }.first))
+
+        notices.removeAllViews()
+        for (notice in Notice.entries) notices.addView(option(
+            notice.label,
+            notice.hint,
+            choices(listOf("Off" to false, "On" to true), { it == notice.on(this) }) { on ->
+                notice.set(this, on)
+                if (!on) Alerts.clear(this, notice)
+            },
+        ))
 
         look.removeAllViews()
         val current = AppIcons.current(this)

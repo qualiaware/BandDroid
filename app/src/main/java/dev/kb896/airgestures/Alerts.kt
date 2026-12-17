@@ -92,10 +92,10 @@ object Alerts {
         // On the charger, a low warning no longer applies.
         if (charging) runCatching { manager(context).cancel(low) }
         when (alert?.kind) {
-            BatteryAlerts.Kind.LOW -> post(context, BATTERY, low, "$name is at ${alert.level} %", "Charge it soon.")
+            BatteryAlerts.Kind.LOW -> if (Notice.LOW.on(context)) post(context, BATTERY, low, "$name is at ${alert.level} %", "Charge it soon.")
             BatteryAlerts.Kind.CHARGED -> {
                 manager(context).cancel(low)
-                post(context, BATTERY, CHARGED_ID + slot * BAND_IDS, "$name is charged", "You can take it off the charger.")
+                if (Notice.CHARGED.on(context)) post(context, BATTERY, CHARGED_ID + slot * BAND_IDS, "$name is charged", "You can take it off the charger.")
             }
             null -> Unit
         }
@@ -103,6 +103,7 @@ object Alerts {
 
     /** The evening alarm went off: remind to charge each band whose last reading calls for it. */
     fun reminder(context: Context) {
+        if (!Notice.REMINDER.on(context)) return
         val prefs = prefs(context)
         for (slot in Bands.slots(context)) {
             fun key(name: String) = Bands.key(slot, name)
@@ -132,7 +133,7 @@ object Alerts {
     // ---- idle ----
 
     /** The controls have been off [IDLE_MS] with the band connected: offer to disconnect. */
-    fun idle(context: Context) = post(
+    fun idle(context: Context) = if (Notice.IDLE.on(context)) post(
         context,
         IDLE,
         IDLE_ID,
@@ -152,6 +153,18 @@ object Alerts {
                 ),
             ).build(),
         )
+    } else Unit
+
+    /** A kind was switched off in Settings: take back what it already posted. */
+    fun clear(context: Context, notice: Notice) {
+        val ids = when (notice) {
+            Notice.LOW -> listOf(LOW_ID, LOW_ID + BAND_IDS)
+            Notice.CHARGED -> listOf(CHARGED_ID, CHARGED_ID + BAND_IDS)
+            Notice.REMINDER -> listOf(REMINDER_ID, REMINDER_ID + BAND_IDS)
+            Notice.IDLE -> listOf(IDLE_ID)
+            Notice.UPDATES -> listOf(UpdateCheck.NOTIFICATION_ID)
+        }
+        runCatching { ids.forEach { manager(context).cancel(it) } }
     }
 
     /** Controls are back on, or the band is gone: the idle notification no longer applies. */

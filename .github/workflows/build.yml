@@ -97,15 +97,15 @@ jobs:
       # Without signing secrets, a branch's unsigned APK also goes on a draft release named for
       # the branch (drafts are private and never "latest"), where it can be fetched for signing.
       - name: Draft with the unsigned APK
-        if: ${{ github.event_name == 'pull_request' && hashFiles('out/banddroid-unsigned.apk') != '' }}
+        if: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && hashFiles('out/banddroid-unsigned.apk') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ github.head_ref }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           name="build-${BRANCH//\//-}"
           gh release delete "$name" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
           gh release create "$name" out/banddroid-unsigned.apk --draft --repo "$GITHUB_REPOSITORY" \
-            --target "${{ github.event.pull_request.head.sha }}" --title "Unsigned build of $BRANCH" --notes "${{ github.event.pull_request.head.sha }}"
+            --target "${{ github.event.pull_request.head.sha || github.sha }}" --title "Unsigned build of $BRANCH" --notes "${{ github.event.pull_request.head.sha || github.sha }}"
 
       - name: Signed release APK
         if: startsWith(github.ref, 'refs/tags/v')

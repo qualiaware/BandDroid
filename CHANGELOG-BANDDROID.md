@@ -14,6 +14,13 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
   bomb falls toward you; the five best scores are kept).
 - **1 player or 2**: one player plays against the computer, at **Easy**, **Normal** or **Hard**.
 
+## 0.9.0
+
+- **Notifications** (Settings): switch each of the app's own notifications on or off: low
+  battery, charged, the 9 PM charge reminder, controls left off, and new version. The charge
+  reminder and controls-left-off nudge are now off by default. Switching one off also clears
+  what it already posted. The connection notification stays, as Android requires it.
+
 ## 0.8.1
 
 - Home: Profiles on this wrist and Your bands no longer draw over each other; Your bands sits
