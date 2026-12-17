@@ -13,7 +13,7 @@ import android.widget.TextView
 /**
  * Home: is the band on, how much battery, what will my gestures do right now. The stage (the
  * battery and the band's render; tap it for the band sheet), the Controls switch, the profile in
- * force with its first two gestures, Setup or a new version while there's one, Practice and
+ * force with all its gestures at a glance, Setup or a new version while there's one, Practice and
  * Activity. The other tabs are Gestures, Arcade and Settings.
  */
 class MainActivity : Screen() {
@@ -46,6 +46,8 @@ class MainActivity : Screen() {
         showTab(page, Tab.HOME, "BandDroid")
         // The wordmark: the app's mark beside the name, in the tab title's place.
         titleView?.apply {
+            // The wordmark stays sharp: no fringe at this size.
+            (this as? FringeText)?.fringeDp = 0f
             textSize = 20f
             val mark = getDrawable(AppIcons.current(context).mark)!!.mutate().apply { setBounds(0, 0, dpi(26f), dpi(26f)) }
             setCompoundDrawablesRelative(mark, null, null, null)
@@ -82,19 +84,19 @@ class MainActivity : Screen() {
     // ---- the stage ----
 
     /** A band's name for the screen: with one band, its own short name ("Band 4F2A"). */
-    private fun bandName(slot: Int) = if (Bands.two(this)) Bands.name(this, slot)
+    private fun bandName(slot: Int) = Bands.nickname(this, slot) ?: if (Bands.two(this)) Bands.name(this, slot)
         else Identity.bandName(this, slot)?.let(Bands::shortName) ?: "Your band"
 
     private fun sand() = Prefs(this).bandColor == "sand"
 
-    /** The render for a band: live, charging, or asleep (off, not connected, controls off). */
+    /** The band's picture in its colour, full when it's on (or charging), dimmed when it's off. */
     private fun bandRender(state: BandService.State, slot: Int): Pair<Int, Float> {
         val connected = BandService.connected(this, slot) && state.phase == Phase.CONNECTED
-        return when {
-            connected && state.charging -> R.drawable.band_charging to 1f
-            connected && !state.paused -> (if (sand()) R.drawable.band_sand else R.drawable.band_live) to 1f
-            sand() -> R.drawable.band_sand to .55f
-            else -> R.drawable.band_off to .75f
+        val res = if (sand()) R.drawable.band_sand else R.drawable.band_live
+        return res to when {
+            connected && (state.charging || !state.paused) -> 1f
+            connected -> .75f
+            else -> .55f
         }
     }
 
@@ -169,9 +171,9 @@ class MainActivity : Screen() {
         if (other != null) {
             val (otherRes, otherAlpha) = bandRender(BandService.stateOf(other).value, other)
             // The second band behind, top right, a little dimmer.
-            renders.addView(bandImage(if (otherRes == R.drawable.band_live) R.drawable.band_second else otherRes, otherAlpha * .85f),
-                FrameLayout.LayoutParams(dpi(100f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END))
-            renders.addView(bandImage(res, alpha), FrameLayout.LayoutParams(dpi(122f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
+            renders.addView(bandImage(otherRes, otherAlpha * .8f),
+                FrameLayout.LayoutParams(dpi(78f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END))
+            renders.addView(bandImage(res, alpha), FrameLayout.LayoutParams(dpi(110f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
         } else {
             renders.addView(bandImage(res, alpha), FrameLayout.LayoutParams(dpi(140f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END))
         }
@@ -226,7 +228,28 @@ class MainActivity : Screen() {
         render()
     }
 
+    /** A finger is on the screen: redrawing now would pull views out from under it and stop the scroll. */
+    private var touching = false
+    private var renderWaiting = false
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> touching = true
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                touching = false
+                // After the fling's first frames, so the list doesn't jump under it.
+                if (renderWaiting) window.decorView.postDelayed({ if (!touching && renderWaiting) render() }, 350)
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     private fun render() {
+        if (touching) {
+            renderWaiting = true
+            return
+        }
+        renderWaiting = false
         renderStage()
         renderControls()
         renderProfile()
@@ -247,7 +270,7 @@ class MainActivity : Screen() {
         })
     }
 
-    /** The profile in force on the band shown, and its first two gestures as cards. */
+    /** The profile in force on the band shown, and its gestures at a glance. */
     private fun renderProfile() {
         profileBlock.removeAllViews()
         val slot = Bands.selected(this)
@@ -274,47 +297,84 @@ class MainActivity : Screen() {
                 setOnClickListener { goTab(Tab.GESTURES) }
             })
         })
-        val controls = Profiles.band(this)
-        val taken = Builtin.entries.mapNotNull { controls[it]?.gesture }.toSet()
-        val top = Gesture.entries.filter { !it.drag && it !in taken }
-            .map { it to (profile.map[it.key] ?: it.default.id) }
-            .filter { (_, id) -> Action.of(id) != Action.NONE }
-            .take(2)
-        if (top.isEmpty() || profile.sendAll) {
-            profileBlock.addView(note(if (profile.sendAll) "Every gesture goes to automation." else "No gestures set in this profile yet."))
+        if (profile.sendAll) {
+            profileBlock.addView(note("Every gesture goes to automation."))
             return
         }
-        profileBlock.addView(row(gap = 10f).apply {
-            top.forEachIndexed { i, (gesture, id) ->
-                addView(gestureCard(gesture, id, profile.id, tilt = if (i == 0) 10f else -10f), weighted())
+        profileBlock.addView(overview(profile))
+    }
+
+    /** A gesture's shorthand under its cell: an arrow for a swipe, 1× 2× 3× for taps. */
+    private fun shorthand(gesture: Gesture) = when (gesture) {
+        Gesture.SWIPE_UP -> "↑"
+        Gesture.SWIPE_DOWN -> "↓"
+        Gesture.SWIPE_LEFT -> "←"
+        Gesture.SWIPE_RIGHT -> "→"
+        Gesture.INDEX_TAP, Gesture.MIDDLE_TAP -> "1×"
+        Gesture.THUMB_DOUBLE, Gesture.INDEX_DOUBLE, Gesture.MIDDLE_DOUBLE -> "2×"
+        Gesture.INDEX_TRIPLE, Gesture.MIDDLE_TRIPLE -> "3×"
+        else -> "hold"
+    }
+
+    /**
+     * Every gesture of the profile at a glance: a row per finger (the hand with it lit), a cell
+     * per gesture with what it does as an icon and the gesture as shorthand under it. A band
+     * control's icon has the fringe. Columns line up across the rows.
+     */
+    private fun overview(profile: Profile) = column(gap = 12f).apply {
+        background = Cb.hairlineCard(context, 22f)
+        setPadding(dpi(14f), dpi(14f), dpi(14f), dpi(12f))
+        val controls = Profiles.band(this@MainActivity)
+        val columns = Part.entries.maxOf { part -> Gesture.entries.count { it.part == part && !it.drag } }
+        for (part in Part.entries) addView(row(gap = 6f).apply {
+            gravity = Gravity.TOP
+            addView(column(gap = 3f).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, dpi(6f), 0, 0)
+                addView(FingerGlyph(context, part), LinearLayout.LayoutParams(dpi(22f), dpi(22f)))
+                addView(Cb.text(context, 9f, R.font.geist_mono_regular, Cb.INK_500, .06f).apply {
+                    text = part.label.uppercase()
+                    gravity = Gravity.CENTER
+                })
+            }, LinearLayout.LayoutParams(dpi(46f), LinearLayout.LayoutParams.WRAP_CONTENT))
+            val gestures = Gesture.entries.filter { it.part == part && !it.drag }
+            for (gesture in gestures) {
+                val builtin = Builtin.entries.firstOrNull { controls[it]?.gesture == gesture }
+                val id = profile.map[gesture.key] ?: gesture.default.id
+                addView(cell(gesture, builtin, id, profile.id), weighted())
             }
-            if (top.size == 1) addView(View(context), weighted())
+            repeat(columns - gestures.size) { addView(View(context), weighted()) }
         })
     }
 
-    /** A gesture as a card: what it does, big, and the gesture under it; turned 10° inward. */
-    private fun gestureCard(gesture: Gesture, id: String, profile: String, tilt: Float) = column(gap = 10f).apply {
-        setPadding(dpi(14f), dpi(14f), dpi(14f), dpi(14f))
-        background = Cb.hairlineCard(context, 20f)
-        addView(icon(Action.of(id).icon, 20f))
-        addView(column(gap = 2f).apply {
-            addView(Cb.text(context, 15f, R.font.geist_semibold, Cb.INK_900).apply {
-                text = Labels.action(context, id)
-                maxLines = 2
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            })
-            addView(Cb.text(context, 13f, color = Cb.INK_500).apply { text = gesture.label })
+    /** One gesture in the overview; a tap opens it (a band control: Band controls). */
+    private fun cell(gesture: Gesture, builtin: Builtin?, id: String, profile: String) = column(gap = 4f).apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        val none = builtin == null && Action.of(id) == Action.NONE
+        addView(FrameLayout(context).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(12f)
+                setColor(if (none) 0 else Cb.TRACK)
+                if (none) setStroke(maxOf(1, dpi(1f)), Cb.HAIRLINE)
+            }
+            val size = dpi(18f)
+            if (builtin != null) {
+                addView(fringeIcon(context, builtin.icon, size, Cb.INK_900, true), FrameLayout.LayoutParams(size + dpi(6f), size, Gravity.CENTER))
+            } else if (!none) {
+                addView(icon(Action.of(id).icon, 18f, Cb.INK_900), FrameLayout.LayoutParams(size, size, Gravity.CENTER))
+            }
+        }, LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
+        addView(Cb.text(context, 10f, R.font.geist_mono_regular, if (none) Cb.INK_400 else Cb.INK_700).apply {
+            text = shorthand(gesture)
+            gravity = Gravity.CENTER
         })
-        cameraDistance = dp(500f) * 8
-        rotationY = tilt
-        addOnLayoutChangeListener { view, l, _, r, b, _, _, _, _ ->
-            view.pivotX = if (tilt > 0) (r - l).toFloat() else 0f
-            view.pivotY = (b - view.top) / 2f
-        }
         isClickable = true
-        foreground = ripple(20f)
-        contentDescription = "${gesture.label}: ${Labels.action(context, id)}"
-        setOnClickListener { GestureActivity.open(this@MainActivity, profile, gesture) }
+        background = ripple(12f)
+        val what = builtin?.label ?: if (none) "nothing" else Labels.action(context, id)
+        contentDescription = "${gesture.label}: $what"
+        setOnClickListener {
+            if (builtin != null) open<BandControlsActivity>() else GestureActivity.open(this@MainActivity, profile, gesture)
+        }
     }
 
     /** Setup while steps are left, and a newer version when there is one. */
@@ -353,6 +413,11 @@ class MainActivity : Screen() {
 
     // ---- the band sheet ----
 
+    private fun renameBand(slot: Int) = ask("Name this band", bandName(slot), "Save", "Empty: its own name") { name ->
+        Bands.rename(this, slot, name)
+        render()
+    }
+
     private fun openBandSheet() {
         val body = column(gap = 12f)
         bandSheetBody = body
@@ -387,10 +452,17 @@ class MainActivity : Screen() {
             }.toTypedArray()))
         }
         body.addView(row(gap = 14f).apply {
-            addView(bandImage(if (sand()) R.drawable.band_sand else R.drawable.band_close, if (connected) 1f else .7f),
+            addView(bandImage(if (sand()) R.drawable.band_close_sand else R.drawable.band_close, if (connected) 1f else .7f),
                 LinearLayout.LayoutParams(dpi(84f), dpi(92f)))
             addView(column(gap = 2f).apply {
-                addView(Cb.text(context, 20f, R.font.geist_semibold, Cb.INK_900).apply { text = bandName(slot) })
+                addView(row(gap = 6f).apply {
+                    addView(Cb.text(context, 20f, R.font.geist_semibold, Cb.INK_900).apply { text = bandName(slot) })
+                    addView(icon(R.drawable.ic_pencil, 15f, Cb.INK_500), LinearLayout.LayoutParams(dpi(15f), dpi(15f)))
+                    isClickable = true
+                    background = ripple(10f)
+                    contentDescription = "Rename ${bandName(slot)}"
+                    setOnClickListener { renameBand(slot) }
+                })
                 val status = when {
                     connected -> listOfNotNull("Connected", state.firmware?.let { "firmware ${Firmware.name(it)}" }).joinToString(" · ")
                     running -> "Searching"

@@ -112,7 +112,7 @@ class HandwritingActivity : GestureScreen() {
         rows.removeAllViews()
         val layer = HandwritingLayer.load(this)
         for (part in Part.entries) {
-            rows.addView(Cb.label(this, part.label))
+            rows.addView(partCaption(part))
             rows.addView(column(gap = 4f).apply {
                 for (gesture in Gesture.entries.filter { it.part == part }) {
                     val value = layer[gesture.key] ?: HandwritingLayer.default(gesture)

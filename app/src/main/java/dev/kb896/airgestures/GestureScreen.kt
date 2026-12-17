@@ -142,7 +142,7 @@ abstract class GestureScreen : Screen() {
         val index = list.profiles.indexOfFirst { it.id == profileId }
         val profile = list.profiles.getOrNull(index) ?: return@apply
         for (part in Part.entries) {
-            addView(Cb.label(context, part.label))
+            addView(partCaption(part))
             addView(column(gap = 4f).apply {
                 for (gesture in Gesture.entries.filter { it.part == part && !it.drag }) addView(profileRow(profile, index, gesture, report))
             })
@@ -195,7 +195,7 @@ abstract class GestureScreen : Screen() {
     fun callRows(report: Report) = column(gap = 14f).apply {
         val prefs = Prefs(context)
         for (part in Part.entries) {
-            addView(Cb.label(context, part.label))
+            addView(partCaption(part))
             addView(column(gap = 4f).apply {
                 for (gesture in Gesture.entries.filter { it.part == part && !it.drag }) {
                     val id = prefs.callActionId(gesture)

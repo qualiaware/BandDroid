@@ -64,11 +64,17 @@ class FringeDrawable(context: Context, private val radiusDp: Float, private val 
  * blue, under the text itself. For a hero number or a tab's title (top or centred gravity).
  */
 class FringeText(context: Context) : TextView(context) {
-    private val offset = 1.5f * context.resources.displayMetrics.density
+    /** How far the red and blue copies sit to either side, in dp (0: plain text). */
+    var fringeDp = 1.5f
+        set(value) {
+            field = value
+            invalidate()
+        }
+    private val offset get() = fringeDp * resources.displayMetrics.density
 
     override fun onDraw(canvas: Canvas) {
         val layout = layout
-        if (layout != null) {
+        if (layout != null && fringeDp > 0f) {
             val box = height - extendedPaddingTop - extendedPaddingBottom
             val vertical = when (gravity and Gravity.VERTICAL_GRAVITY_MASK) {
                 Gravity.CENTER_VERTICAL -> (box - layout.height) / 2
@@ -163,5 +169,49 @@ class Toggle(context: Context, on: Boolean, private val onChange: (Boolean) -> U
     private fun blend(a: Int, b: Int, t: Float): Int {
         fun ch(shift: Int) = (((a shr shift) and 0xFF) * (1 - t) + ((b shr shift) and 0xFF) * t).toInt() shl shift
         return ch(24) or ch(16) or ch(8) or ch(0)
+    }
+}
+
+/**
+ * A small hand, palm on, with one finger lit (the fringe under it) and the rest dim: which
+ * finger a group of gestures is about. [part] null: the whole hand dim.
+ */
+class FingerGlyph(context: Context, private val part: Part?) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rect = RectF()
+
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        // Drawn on a 20 × 20 grid, scaled to the view.
+        val unit = minOf(width, height) / 20f
+        canvas.save()
+        canvas.translate((width - 20 * unit) / 2, (height - 20 * unit) / 2)
+        val dim = Cb.INK_400 and 0x00FFFFFF or 0x59000000
+        val lit = Cb.INK_900
+        val fringe = .7f * resources.displayMetrics.density
+        fun bar(left: Float, top: Float, right: Float, bottom: Float, color: Int, glow: Boolean, angle: Float = 0f, px: Float = 0f, py: Float = 0f) {
+            rect.set(left * unit, top * unit, right * unit, bottom * unit)
+            val r = (right - left) * unit / 2
+            canvas.save()
+            if (angle != 0f) canvas.rotate(angle, px * unit, py * unit)
+            if (glow) Fringe.drawEdges(canvas, rect, r, fringe, paint)
+            paint.style = Paint.Style.FILL
+            paint.color = color
+            canvas.drawRoundRect(rect, r, r, paint)
+            canvas.restore()
+        }
+        // Palm, then ring and pinky (never lit), then the three that have gestures.
+        paint.color = dim
+        rect.set(5.2f * unit, 9f * unit, 16f * unit, 19f * unit)
+        canvas.drawRoundRect(rect, 3.2f * unit, 3.2f * unit, paint)
+        bar(10.8f, 2.6f, 13.2f, 10.5f, dim, false)
+        bar(13.6f, 4.6f, 16f, 10.5f, dim, false)
+        bar(5.2f, 3f, 7.6f, 10.5f, if (part == Part.INDEX) lit else dim, part == Part.INDEX)
+        bar(8f, 1.4f, 10.4f, 10.5f, if (part == Part.MIDDLE) lit else dim, part == Part.MIDDLE)
+        bar(2.2f, 7.5f, 4.6f, 14.5f, if (part == Part.THUMB) lit else dim, part == Part.THUMB, -32f, 4.6f, 14.5f)
+        canvas.restore()
     }
 }

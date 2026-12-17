@@ -70,7 +70,14 @@ class BandsActivity : Screen() {
             val detail = listOfNotNull(wristLabel(Bands.wrist(this, slot)), battery).joinToString(" · ")
             inUse.addView(column(gap = 4f).apply {
                 setPadding(0, 0, 0, dpi(8f))
-                addView(bandRow(Bands.name(this@BandsActivity, slot), status, detail, active = state.phase == Phase.CONNECTED))
+                addView(bandRow(Bands.name(this@BandsActivity, slot), status, detail, active = state.phase == Phase.CONNECTED).apply {
+                    addView(iconButton(R.drawable.ic_pencil, "Rename", filled = false) {
+                        ask("Name this band", Bands.name(this@BandsActivity, slot), "Save", "Empty: its own name") { name ->
+                            Bands.rename(this@BandsActivity, slot, name)
+                            render()
+                        }
+                    })
+                })
                 if (claimed) addView(row(gap = 8f).apply {
                     val connected = state.phase == Phase.CONNECTED
                     addView(pill("Test buzz", R.drawable.ic_zap) {
@@ -91,7 +98,7 @@ class BandsActivity : Screen() {
         beforeCard.visibility = if (old.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
         for (entry in old) {
             val detail = listOfNotNull(wristLabel(entry.wrist), entry.battery?.let { "$it% last time" }).joinToString(" · ")
-            before.addView(bandRow(Bands.shortName(entry.name), "Last here ${ago(entry.lastSeen)}", detail, active = false).apply {
+            before.addView(bandRow(Bands.nicknameOf(this, entry.id) ?: Bands.shortName(entry.name), "Last here ${ago(entry.lastSeen)}", detail, active = false).apply {
                 addView(pill("Use") { use(entry) }.first)
             })
         }

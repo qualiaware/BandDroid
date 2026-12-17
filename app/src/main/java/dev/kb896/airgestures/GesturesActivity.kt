@@ -205,9 +205,9 @@ class GesturesActivity : GestureScreen() {
         val navigate = index == 1
         val made = Profiles.update(applicationContext) { list ->
             val (added, profile) = if (navigate) {
-                list.added(Profiles.defaultMap() + Presets.navigate, DialChoice.NAVIGATE.key)
+                list.added(Profiles.defaultMap(this) + Presets.navigate, DialChoice.NAVIGATE.key)
             } else {
-                list.added(Profiles.defaultMap(), DialChoice.VOLUME.key)
+                list.added(Profiles.defaultMap(this), DialChoice.VOLUME.key)
             }
             if (navigate) added.renamed(profile.id, "Navigate") else added
         }.profiles.last()

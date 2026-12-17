@@ -5,14 +5,15 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
 ## 0.11.0
 
 - **A new look**, "Fringe Glass": a near-black page, glass cards, Geist type, and a red and blue
-  fringe on whatever is selected. Light mode has a matching look. Renders of the actual Neural
-  Band replace the band video.
+  fringe on whatever is selected. Light mode has a matching look. A still of the actual Neural
+  Band, cut out of the old band video, in black or sand, replaces the video.
 - **Four tabs**: Home, Gestures, Arcade and Settings, in a bar at the bottom.
 - **Home**: the band's battery, big, beside its render (two bands: both). Tap the band for its
   sheet: Test buzz, connect, battery, hand seen, last gesture, wrist, its profiles with two bands,
   Bands and Band firmware. Under it the Controls switch, the profile in force (tap it to switch
-  profile) with its first two gestures, Setup while steps are left, a new version when there is
-  one, Practice and Activity.
+  profile) with all its gestures at a glance (a row per finger, each gesture's action as an icon,
+  band controls marked), Setup while steps are left, a new version when there is one, Practice
+  and Activity.
 - **Gestures**: the profiles as chips, and the chosen one's gestures, dials, drags and drawings
   right there. Problems show as one amber line each. Everything that works in every profile is
   underneath: Band controls, Drawings, Sequences, Handwriting, Home devices, During calls, Mouse
@@ -27,6 +28,13 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
   Personal words into Handwriting; Licenses into About; Your bands is now Bands, with Test buzz per
   band and "Wear them: Take turns / One each wrist" for two bands.
 - Pickers and confirmations open as bottom sheets.
+- **Bands can be named**: tap the name in the band sheet, or the pencil in Bands. The name
+  follows the band.
+- **Controls on/off is on the middle double tap** on a new install; Mute and End call (during
+  calls) move to the middle hold. An existing install keeps its own gestures.
+- Thumb, Index and Middle headings show a small hand with that finger lit.
+- Activity shows newest first, in a box that scrolls on its own.
+- Home doesn't redraw under a finger, so a scroll that starts on a card isn't cut off.
 
 ## 0.10.0
 

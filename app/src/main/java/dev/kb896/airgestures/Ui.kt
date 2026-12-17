@@ -70,6 +70,7 @@ abstract class Screen : Activity() {
         page.addView(row(gap = 8f).apply {
             minimumHeight = dpi(48f)
             titleView = FringeText(context).apply {
+                fringeDp = 1f
                 typeface = Cb.font(context, R.font.geist_semibold)
                 textSize = 28f
                 setTextColor(Cb.INK_900)
@@ -131,6 +132,7 @@ abstract class Screen : Activity() {
                     LinearLayout.LayoutParams(dpi(28f), dpi(22f)))
                 addView(Cb.text(context, 11f, if (on) R.font.geist_semibold else R.font.geist_medium, if (on) Cb.INK_900 else Cb.INK_400).apply {
                     text = each.label
+                    gravity = Gravity.CENTER
                 })
                 isClickable = true
                 background = ripple(18f)
@@ -318,6 +320,13 @@ abstract class Screen : Activity() {
     }
 
     /** A caption over a group: Geist Mono caps, with room for a [right] word (a count). */
+    /** A finger's group heading: the hand with that finger lit, and its name. */
+    fun partCaption(part: Part) = row(gap = 8f).apply {
+        setPadding(dpi(2f), 0, dpi(2f), 0)
+        addView(FingerGlyph(context, part), LinearLayout.LayoutParams(dpi(18f), dpi(18f)))
+        addView(Cb.label(context, part.label), weighted())
+    }
+
     fun caption(text: String, right: String? = null) = row().apply {
         setPadding(dpi(2f), dpi(6f), dpi(2f), 0)
         addView(Cb.label(context, text), weighted())

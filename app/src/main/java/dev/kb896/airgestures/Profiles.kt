@@ -20,6 +20,7 @@ object Profiles {
     private const val SHARED_DRAWINGS = "drawings.shared"
     private const val DEVICES = "devices"
     private const val VERSION_KEY = "controls.version"
+    private const val CALLS_PINNED = "calls.pinned_0_11"
     /** 2: band controls (from 0.7.7, and from the first controls dev build with built-in actions). */
     private const val VERSION = 2
 
@@ -69,6 +70,37 @@ object Profiles {
     /** A new profile's gestures: the defaults. */
     fun defaultMap() = Gesture.entries.associate { it.key to it.default.id }
 
+    /**
+     * A new profile's gestures where the band controls are now: with Controls on/off still on
+     * the middle hold (an install from before 0.11), Mute stays on the middle double tap.
+     */
+    fun defaultMap(context: Context): Map<String, String> {
+        if (band(context)[Builtin.CONTROLS]?.gesture != Gesture.MIDDLE_HOLD) return defaultMap()
+        return defaultMap() + (Gesture.MIDDLE_DOUBLE.key to Action.MUTE.id) + (Gesture.MIDDLE_HOLD.key to Action.NONE.id)
+    }
+
+    /** What a gesture did before 0.11 moved Controls on/off to the middle double tap. */
+    private fun legacyDefault(gesture: Gesture) = when (gesture) {
+        Gesture.MIDDLE_DOUBLE -> Action.MUTE.id
+        Gesture.MIDDLE_HOLD -> Action.NONE.id
+        else -> gesture.default.id
+    }
+
+    /**
+     * Once, on an install from before 0.11: the During calls choices that were left at their
+     * defaults are written down as they were (End call on the middle double tap), so moving the
+     * defaults doesn't change them.
+     */
+    private fun pinCalls(context: Context) {
+        val prefs = prefs(context)
+        if (prefs.getBoolean(CALLS_PINNED, false)) return
+        prefs.edit().apply {
+            if (!prefs.contains("call.${Gesture.MIDDLE_DOUBLE.key}")) putString("call.${Gesture.MIDDLE_DOUBLE.key}", Action.END_CALL.id)
+            if (!prefs.contains("call.${Gesture.MIDDLE_HOLD.key}")) putString("call.${Gesture.MIDDLE_HOLD.key}", Mappings.AS_USUAL)
+            putBoolean(CALLS_PINNED, true)
+        }.apply()
+    }
+
     fun load(context: Context): ProfileList = cached ?: synchronized(this) {
         cached ?: read(context).also { cached = it }
     }
@@ -76,6 +108,7 @@ object Profiles {
     private fun read(context: Context): ProfileList {
         val prefs = prefs(context)
         val profiles = prefs.getString(PROFILES, null)
+        if (profiles != null) pinCalls(context)
         if (profiles != null) {
             val picked = prefs.getString(PICKED, null) ?: "p1"
             val apps = prefs.getString(APPS, null) ?: "{}"
@@ -88,9 +121,10 @@ object Profiles {
         }
         // Before profiles (or unreadable): the stored mapping becomes Profile 1. No profiles and
         // no old mapping is a fresh install, which starts as a new profile does.
-        val map = Gesture.entries.associate { it.key to (prefs.getString("map.${it.key}", null) ?: it.default.id) }
-        val dial = DialChoice.of(prefs.getString("dial.choice", null)).key
         val fresh = profiles == null && prefs.all.keys.none { it.startsWith("map.") || it == "dial.choice" }
+        if (!fresh) pinCalls(context)
+        val map = Gesture.entries.associate { it.key to (prefs.getString("map.${it.key}", null) ?: if (fresh) it.default.id else legacyDefault(it)) }
+        val dial = DialChoice.of(prefs.getString("dial.choice", null)).key
         val list = if (fresh) ProfileList.fresh(map, dial) else ProfileList.migrated(map, dial)
         return migrated(context, list.also { write(context, it) })
     }

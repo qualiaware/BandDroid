@@ -33,7 +33,7 @@ class MappingsTest {
         assertEquals(Gesture.entries.map { it.key }.toSet(), first.keys().asSequence().toSet())
         assertEquals("media.previous", first.getString("swipe_up"))
         assertEquals("media.next", first.getString("swipe_down"))
-        assertEquals("", first.getString("middle_hold"))
+        assertEquals("", first.getString("middle_double"))
         assertEquals("", first.getString("index_triple"))
         assertEquals("", first.getString("index_drag_left"))
     }
@@ -151,10 +151,10 @@ class MappingsTest {
 
     @Test fun `the overlay beats a band control on its gesture, but not Controls on-off`() {
         val over = Mappings.Input(list, BandControls.standard(), calls, input.drawings, input.calibrations, "left",
-            overlay = mapOf("index_hold" to WriteAction.TOGGLE.id, "middle_hold" to WriteAction.TOGGLE.id))
+            overlay = mapOf("index_hold" to WriteAction.TOGGLE.id, "middle_double" to WriteAction.TOGGLE.id))
         val bandJson = org.json.JSONObject(Mappings.profilesJson(over)).getJSONObject("band")
         assertTrue(bandJson.isNull("draw") || !bandJson.has("draw"))
-        assertEquals("middle_hold", bandJson.getJSONObject("controls").getString("gesture"))
+        assertEquals("middle_double", bandJson.getJSONObject("controls").getString("gesture"))
     }
 
     @Test fun `the band's palm goes with gestures and dial steps, an override keeps its own`() {

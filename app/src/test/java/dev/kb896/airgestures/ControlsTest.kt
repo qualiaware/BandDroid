@@ -7,7 +7,7 @@ import org.junit.Test
 class ControlsTest {
     @Test fun `the standard band controls are today's gestures, Draw on the index hold`() {
         val band = BandControls.standard()
-        assertEquals(BandControl(Gesture.MIDDLE_HOLD), band[Builtin.CONTROLS])
+        assertEquals(BandControl(Gesture.MIDDLE_DOUBLE), band[Builtin.CONTROLS])
         assertEquals(Gesture.INDEX_TRIPLE, band[Builtin.NEXT]?.gesture)
         assertEquals(Gesture.MIDDLE_TRIPLE, band[Builtin.PREVIOUS]?.gesture)
         assertEquals(BandControl(Gesture.INDEX_HOLD), band[Builtin.DRAW])
@@ -32,16 +32,20 @@ class ControlsTest {
         }
         // The middle tap (the Navigate profile's Home) is no matter.
         assertEquals(BandControls.standard(), BandControls.migrated(list(mapOf("middle_tap" to "screen.home"), emptyMap()), emptyMap()))
+        // An older install's Mute (or End call) on the middle double tap keeps Controls on the middle hold.
+        val held = BandControls.standard().with(Builtin.CONTROLS, BandControl(Gesture.MIDDLE_HOLD))
+        assertEquals(held, BandControls.migrated(list(mapOf("middle_double" to Action.MUTE.id), emptyMap()), emptyMap()))
+        assertEquals(held, BandControls.migrated(list(defaults, emptyMap()), mapOf("middle_double" to Action.END_CALL.id)))
     }
 
     @Test fun `the one on a gesture follows the palm, Controls first`() {
         val band = BandControls.standard()
             .with(Builtin.NEXT, BandControl(Gesture.SWIPE_LEFT, setOf(Palm.UP)))
-            .with(Builtin.DRAW, BandControl(Gesture.MIDDLE_HOLD))
+            .with(Builtin.DRAW, BandControl(Gesture.MIDDLE_DOUBLE))
         assertEquals(Builtin.NEXT, band.on(Gesture.SWIPE_LEFT, Palm.UP))
         assertNull(band.on(Gesture.SWIPE_LEFT, Palm.DOWN))
-        assertEquals(Builtin.CONTROLS, band.on(Gesture.MIDDLE_HOLD, Palm.SIDE))
-        assertEquals(listOf(Builtin.CONTROLS, Builtin.DRAW), band.onGesture(Gesture.MIDDLE_HOLD))
+        assertEquals(Builtin.CONTROLS, band.on(Gesture.MIDDLE_DOUBLE, Palm.SIDE))
+        assertEquals(listOf(Builtin.CONTROLS, Builtin.DRAW), band.onGesture(Gesture.MIDDLE_DOUBLE))
     }
 
     @Test fun `band controls round-trip as the bridge reads them`() {

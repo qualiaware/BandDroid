@@ -154,10 +154,29 @@ object Bands {
      * BandDroid: two bands on one wrist (a spare) go by the band's own name, when it has one.
      */
     fun name(context: Context, slot: Int): String {
+        nickname(context, slot)?.let { return it }
         val wrist = wrist(context, slot)
         val other = slots(context).filter { it != slot }.map { wrist(context, it) }
         if (wrist != null && wrist in other) Identity.bandName(context, slot)?.let { return shortName(it) }
         return if (wrist == null || wrist in other) "Band ${slot + 1}" else wrist.replaceFirstChar { it.uppercase() } + " band"
+    }
+
+    private fun nicknameKey(context: Context, slot: Int) = "nickname." + (BandRegistry.idOf(context, slot) ?: "slot$slot")
+
+    /** BandDroid: the name given to the band in [slot], kept by the band's id so it follows the band. */
+    fun nickname(context: Context, slot: Int): String? =
+        context.getSharedPreferences("air-gestures", Context.MODE_PRIVATE).getString(nicknameKey(context, slot), null)?.takeIf { it.isNotBlank() }
+
+    /** A band used before, by its registry id: its given name, if it has one. */
+    fun nicknameOf(context: Context, id: String): String? =
+        context.getSharedPreferences("air-gestures", Context.MODE_PRIVATE).getString("nickname.$id", null)?.takeIf { it.isNotBlank() }
+
+    /** Name the band in [slot]; blank goes back to its own name. */
+    fun rename(context: Context, slot: Int, name: String) {
+        val key = nicknameKey(context, slot)
+        context.getSharedPreferences("air-gestures", Context.MODE_PRIVATE).edit().apply {
+            if (name.isBlank()) remove(key) else putString(key, name.trim().take(24))
+        }.apply()
     }
 
     /** BandDroid: a band's own name without the maker's words ("Meta Neural Band 4F2A" → "Band 4F2A"). */
