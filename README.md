@@ -14,6 +14,8 @@
   <a href="CHANGELOG-BANDDROID.md">Changelog</a>
 </p>
 
+<p align="center"><img src="docs/images/banddroid.webp" alt="BandDroid: Home, Arcade and Gestures screens next to the Neural Band" width="720"></p>
+
 BandDroid is a fork of **[Air Gestures for Android](https://gitlab.com/896kb/air-gestures-android)**
 by 896kb ([band.896.ro](https://band.896.ro/)). The band protocol, the app and almost everything
 you'll use come from that project. BandDroid adds the features below and follows upstream
@@ -43,7 +45,12 @@ of Air Gestures, follows its releases, and offers back whatever makes sense upst
 
 This list is kept up to date with every change. Version by version: [CHANGELOG-BANDDROID.md](CHANGELOG-BANDDROID.md).
 
+<p align="center"><img src="docs/images/fork-adds.webp" alt="What BandDroid adds to Air Gestures" width="720"></p>
+
 **Mouse**
+
+<p align="center"><img src="docs/images/air-mouse.webp" alt="Air mouse: the Mouse and Mouse mode screens" width="640"></p>
+
 - **Air mouse**: a gesture (the *Mouse on or off* action) shows a cursor over every app, moved
   by your forearm (Band Lab's pointer, from kinesis). Speed and steadiness in Settings.
 - **Mouse mode gestures** (Gestures › Mouse mode): while the mouse is on, each gesture is a
@@ -94,7 +101,10 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
   seen), resting on the charger or switched off, with its wrist, battery, Test buzz and a
   connect switch; and **other bands** used before, to bring back (or swap in) without a new claim.
 
-**Arcade** (its own tab)
+**Arcade** (its own tab; experimental, still changing)
+
+<p align="center"><img src="docs/images/arcade.webp" alt="The eight Arcade games" width="640"></p>
+
 - **Two-player games for the bands**, landscape, sized for any screen and kept running through a
   fold or unfold. Each player is a band, the touch screen or the computer.
 - While a game is open it has the bands: gestures run nothing, the forearm and every pinch go to
