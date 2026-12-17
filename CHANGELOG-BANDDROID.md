@@ -5,8 +5,9 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
 ## 0.11.0
 
 - **A new look**, "Fringe Glass": a near-black page, glass cards, Geist type, and a red and blue
-  fringe on whatever is selected. Light mode has a matching look. A still of the actual Neural
-  Band, cut out of the old band video, in black or sand, replaces the video.
+  fringe on whatever is selected. Light mode has a matching look. Pictures rendered from a 3D
+  model of the Neural Band, in black or sand, replace the band video; a band that's on turns
+  slowly on Home.
 - **Four tabs**: Home, Gestures, Arcade and Settings, in a bar at the bottom.
 - **Home**: the band's battery, big, beside its render (two bands: both). Tap the band for its
   sheet: Test buzz, connect, battery, hand seen, last gesture, wrist, its profiles with two bands,
