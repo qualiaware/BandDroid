@@ -1,6 +1,18 @@
-# BandDroid
+<p align="center">
+  <img src="docs/images/banddroid-icon.svg" width="120" height="120" alt="BandDroid icon">
+</p>
 
-Meta Neural Band gestures on Android, with extra features on top.
+<h1 align="center">BandDroid</h1>
+
+<p align="center">
+  Meta Neural Band gestures on Android, with extra features on top.
+</p>
+
+<p align="center">
+  <a href="https://github.com/qualiaware/BandDroid/releases/latest">Download</a> ·
+  <a href="#how-banddroid-differs-from-air-gestures">What's different</a> ·
+  <a href="CHANGELOG-BANDDROID.md">Changelog</a>
+</p>
 
 BandDroid is a fork of **[Air Gestures for Android](https://gitlab.com/896kb/air-gestures-android)**
 by 896kb ([band.896.ro](https://band.896.ro/)). The band protocol, the app and almost everything

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- BandDroid's Nebula Buddy icon, from app/src/main/res/drawable/app_mark_nebula.xml -->
+  <defs>
+    <radialGradient id="nebula" gradientUnits="userSpaceOnUse" cx="51.5" cy="54" r="21.6">
+      <stop offset="0" stop-color="#FF7AC6"/>
+      <stop offset="0.5" stop-color="#7B5CFF"/>
+      <stop offset="1" stop-color="#140B3A"/>
+    </radialGradient>
+  </defs>
+  <path fill="#06060C" d="M30,0h48a30,30 0,0 1,30 30v48a30,30 0,0 1,-30 30h-48a30,30 0,0 1,-30 -30v-48a30,30 0,0 1,30 -30z"/>
+  <rect x="0.75" y="0.75" width="106.5" height="106.5" rx="29.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+  <path fill="url(#nebula)" d="M36,58a18,18 0,1 0,36,0a18,18 0,1 0,-36,0"/>
+  <path fill="#FFFFFF" d="M59.1,52a0.9,0.9 0,1 0,1.8,0a0.9,0.9 0,1 0,-1.8,0M46.3,63a0.7,0.7 0,1 0,1.4,0a0.7,0.7 0,1 0,-1.4,0M57.4,67a0.6,0.6 0,1 0,1.2,0a0.6,0.6 0,1 0,-1.2,0"/>
+  <g fill="none" stroke-width="7">
+    <path stroke="#FF3B3B" stroke-opacity="0.85" d="M30.4,58a22,22 0,1 0,44,0a22,22 0,1 0,-44,0"/>
+    <path stroke="#3B7BFF" stroke-opacity="0.85" d="M33.6,58a22,22 0,1 0,44,0a22,22 0,1 0,-44,0"/>
+    <path stroke="#FFFFFF" d="M32,58a22,22 0,1 0,44,0a22,22 0,1 0,-44,0"/>
+  </g>
+  <path fill="#FFFFFF" d="M47,27h14a9,9 0,0 1,0 18h-14a9,9 0,0 1,0 -18z"/>
+  <path fill="#22D3EE" fill-opacity="0.35" d="M44.6,36a3.4,3.4 0,1 0,6.8,0a3.4,3.4 0,1 0,-6.8,0M56.6,36a3.4,3.4 0,1 0,6.8,0a3.4,3.4 0,1 0,-6.8,0"/>
+  <path fill="#0891B2" d="M45.8,36a2.2,2.2 0,1 0,4.4,0a2.2,2.2 0,1 0,-4.4,0M57.8,36a2.2,2.2 0,1 0,4.4,0a2.2,2.2 0,1 0,-4.4,0"/>
+</svg>
