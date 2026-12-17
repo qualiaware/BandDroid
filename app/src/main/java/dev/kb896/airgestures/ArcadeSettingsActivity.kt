@@ -15,6 +15,7 @@ class ArcadeSettingsActivity : Screen() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ArcadeSound.prepare(this)
         page = column(gap = 20f)
         show(pageColumn().apply { addView(page) }, title = "Arcade settings")
         render()
@@ -40,10 +41,10 @@ class ArcadeSettingsActivity : Screen() {
         }))
         page.addView(card("Feel and sound", column(gap = 16f).apply {
             addView(slider("Buzz strength", settings.buzz, .4f, 1.6f, { "${(it * 100).toInt()}%" }, onRelease = ::testBuzz) { settings.buzz = it })
-            addView(settingRow("Sound effects", "Music in Beat Lanes stays on", onOff(settings.sound) {
-                settings.sound = it
-                render()
-            }))
+            addView(slider("Sound", settings.volume, 0f, 1f, { if (it <= 0f) "Off" else "${(it * 100).toInt()}%" }, onRelease = {
+                ArcadeSound.volume = settings.volume
+                ArcadeSound.play("blip")
+            }) { settings.volume = it })
         }))
     }
 

@@ -42,15 +42,17 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
   line; four pins) and **Hot Fuse** (throw the bomb back before it blows; its ticking speeds up
   on your band, and the other player feels it faintly; hold it longer than 2.5 seconds and it
   burns you, which counts as a blast).
-- **1 player or 2**: one player plays against the computer, at **Easy**, **Normal** or **Hard**,
-  or alone (Opponent: None) in Hoop Shot, Pop Rush, Beat Lanes, Drone Siege and Lockpick; the
-  two-player games fill in with the computer.
+- **Each game asks how to play** when it's opened, offering the ways it allows: **Just me**
+  (Hoop Shot, Pop Rush, Beat Lanes, Drone Siege, Lockpick), **Vs computer** at Easy, Normal or
+  Hard, or **Two players**. If player 2's band isn't connected, it offers to connect it, play
+  on the touch screen, or add a band.
 - The lobby shows the games as a gallery of tiles, each one playing itself.
 - **Pause** in every game: the button at the top, or a thumb double tap on a band. Resume,
   Restart or Exit; on a band, pinch resumes and a middle pinch exits.
 - **Arcade settings** (for the games only): move with the forearm or a step per thumb swipe,
   each with its own speed; up on screen as raising the arm or tipping it forward; buzz strength;
-  sound effects. Buzzes are stronger by default, Hoop Shot's sweet spot most of all.
+  sound volume (30% by default, music included). Buzzes are stronger by default, Hoop Shot's
+  sweet spot most of all.
 - Sound effects, made in the app (no recordings).
 
 ## 0.9.0

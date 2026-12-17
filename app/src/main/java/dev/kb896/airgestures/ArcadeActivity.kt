@@ -51,39 +51,16 @@ class ArcadeActivity : Screen() {
         super.onPause()
     }
 
+    /** The players: player 1, and player 2 for two-player games (each a band or the touch screen). */
     private fun render() {
         players.removeAllViews()
-        // One player against the computer, or two.
-        val solo = Arcade.solo(this)
-        val one = segment("1 player") { if (!solo) { Arcade.setSolo(this, true); refresh() } }
-        val two = segment("2 players") { if (solo) { Arcade.setSolo(this, false); refresh() } }
-        markSegment(one, solo)
-        markSegment(two, !solo)
-        players.addView(segmented(one, two), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dpi(8f) })
         for (player in 0..1) {
-            val seat = Arcade.seat(this, player)
+            val seat = if (player == 0) Arcade.seat(this, 0) else Arcade.partner(this)
             val detail = Arcade.seatName(this, seat) + when (seat) {
                 is Arcade.Seat.Band -> if (BandService.instance?.isConnected(seat.slot) == true) "" else " · not connected"
                 else -> ""
             }
             players.addView(navRow(R.drawable.ic_hand, "Player ${player + 1}", detail = detail) { pick(player) })
-        }
-        // One player: against the computer, or alone (in the games that allow it).
-        if (solo) {
-            val alone = Arcade.seat(this, 1) == Arcade.Seat.Nobody
-            val computer = segment("Computer") { if (alone) { Arcade.setSeat(this, 1, Arcade.Seat.Computer); refresh() } }
-            val nobody = segment("None") { if (!alone) { Arcade.setSeat(this, 1, Arcade.Seat.Nobody); refresh() } }
-            markSegment(computer, !alone)
-            markSegment(nobody, alone)
-            players.addView(settingRow("Opponent", "None: just you, where a game allows it", segmented(computer, nobody)))
-        }
-        // How well the computer plays, when it plays.
-        if (Arcade.seat(this, 0) == Arcade.Seat.Computer || Arcade.seat(this, 1) == Arcade.Seat.Computer) {
-            val level = Arcade.level(this)
-            val levels = listOf("Easy", "Normal", "Hard").mapIndexed { i, name ->
-                segment(name) { Arcade.setLevel(this, i); render() }.also { markSegment(it, i == level) }
-            }
-            players.addView(settingRow("Computer", "How well it plays", segmented(*levels.toTypedArray())))
         }
     }
 
@@ -131,7 +108,7 @@ class ArcadeActivity : Screen() {
             isClickable = true
             foreground = ripple(14f)
             contentDescription = game.name
-            setOnClickListener { ArcadeGameActivity.open(this@ArcadeActivity, game.id) }
+            setOnClickListener { play(game) }
         }
         addView(frame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         addView(column(gap = 3f).apply {
@@ -140,24 +117,74 @@ class ArcadeActivity : Screen() {
         })
     }
 
-    /** A game's line under its tile: for a high-score game the best so far; alone, whether it needs the computer. */
-    private fun detail(game: Games.Info) = when {
-        Arcade.seat(this, 1) == Arcade.Seat.Nobody && !game.solo -> "Two players: you play the computer"
-        game.id == "siege" -> DroneSiege.scores(this).firstOrNull()?.let { "Best $it" } ?: game.line
-        else -> game.line
+    /** A game's line under its tile; for a high-score game, the best so far. */
+    private fun detail(game: Games.Info) =
+        if (game.id == "siege") DroneSiege.scores(this).firstOrNull()?.let { "Best $it" } ?: game.line else game.line
+
+    /** A game picked: how to play it, from the ways it allows. The last one used is ticked. */
+    private fun play(game: Games.Info) {
+        class Way(val mode: String, val level: Int = -1)
+        val ways = buildList {
+            if (game.solo) add(Way(Arcade.MODE_SOLO))
+            for (level in 0..2) add(Way(Arcade.MODE_COMPUTER, level))
+            add(Way(Arcade.MODE_TWO))
+        }
+        val last = Arcade.mode(this, game.id)
+        val level = Arcade.level(this)
+        val partner = Arcade.partner(this)
+        val options = ways.map { way ->
+            when (way.mode) {
+                Arcade.MODE_SOLO -> Option("Just me", last == way.mode, R.drawable.ic_hand)
+                Arcade.MODE_COMPUTER -> Option("Vs computer", last == way.mode && level == way.level, R.drawable.ic_zap, detail = LEVELS[way.level])
+                else -> Option("Two players", last == way.mode, R.drawable.ic_bluetooth, detail = Arcade.seatName(this, partner))
+            }
+        }
+        choose(game.name, options, heading = "Play") { index ->
+            val way = ways[index]
+            if (way.level >= 0) Arcade.setLevel(this, way.level)
+            if (way.mode == Arcade.MODE_TWO && !ready(partner)) connectOther(game) else start(game, way.mode)
+        }
     }
 
-    /** Players and games both: a change that alters the tiles' lines. */
-    private fun refresh() {
-        render()
-        renderGames()
-        for (view in previews) view.resume()
+    private fun start(game: Games.Info, mode: String) {
+        Arcade.setMode(this, game.id, mode)
+        ArcadeGameActivity.open(this, game.id, mode)
     }
 
-    /** The seats a player can take: each band, the touch screen, the computer. */
+    /** Player 2 can play now: on the touch screen, or a connected band. */
+    private fun ready(seat: Arcade.Seat) = seat !is Arcade.Seat.Band || BandService.instance?.isConnected(seat.slot) == true
+
+    /** Two players, but player 2's band isn't connected: connect one, play on the screen, or add a band. */
+    private fun connectOther(game: Games.Info) {
+        val mine = Arcade.seat(this, 0)
+        val bands = Bands.inOrder(this).filter { mine != Arcade.Seat.Band(it) }
+        val options = bands.map { slot ->
+            Option(Bands.name(this, slot), false, R.drawable.ic_bluetooth, detail = if (BandService.instance?.isConnected(slot) == true) "Connected" else "Connect")
+        } + Option("Touch screen", false, R.drawable.ic_hand, detail = "Player 2 taps here") +
+            (if (bands.isEmpty()) listOf(Option("Add a band", false, R.drawable.ic_plus)) else emptyList())
+        val note = if (bands.isEmpty()) "Add a second band, or play on the touch screen." else "Connect player 2's band, or play on the touch screen."
+        choose("Player 2", options, heading = "Two players", note = note) { index ->
+            when {
+                index < bands.size -> {
+                    val slot = bands[index]
+                    Arcade.setSeat(this, 1, Arcade.Seat.Band(slot))
+                    // It joins the game once connected (the game asks again every second).
+                    if (BandService.instance?.isConnected(slot) != true) BandService.connect(this, slot, true)
+                    start(game, Arcade.MODE_TWO)
+                }
+                index == bands.size -> {
+                    Arcade.setSeat(this, 1, Arcade.Seat.Touch)
+                    start(game, Arcade.MODE_TWO)
+                }
+                else -> startActivity(Intent(this, BandsActivity::class.java))
+            }
+        }
+    }
+
+    /** The seats a player can take: each band, or the touch screen. */
     private fun pick(player: Int) {
-        val current = Arcade.seat(this, player)
-        val seats = Bands.inOrder(this).map { Arcade.Seat.Band(it) } + listOf(Arcade.Seat.Touch, Arcade.Seat.Computer)
+        val current = if (player == 0) Arcade.seat(this, 0) else Arcade.partner(this)
+        val seats = Bands.inOrder(this).map { Arcade.Seat.Band(it) } + listOf(Arcade.Seat.Touch)
         val options = seats.map { seat ->
             Option(
                 Arcade.seatName(this, seat),
@@ -176,12 +203,16 @@ class ArcadeActivity : Screen() {
         }
     }
 
+    private companion object {
+        val LEVELS = listOf("Easy", "Normal", "Hard")
+    }
+
     /** Player 1's band buzzes once, then player 2's twice, so each knows which they are. */
     private fun check() {
         val service = BandService.instance ?: return
         val scale = Arcade.Settings(this).buzz
         (Arcade.seat(this, 0) as? Arcade.Seat.Band)?.let { service.arcadeBuzz(it.slot, Arcade.scaled(Arcade.Buzzes.GO, scale)) }
-        (Arcade.seat(this, 1) as? Arcade.Seat.Band)?.let { seat ->
+        (Arcade.partner(this) as? Arcade.Seat.Band)?.let { seat ->
             main.postDelayed({ service.arcadeBuzz(seat.slot, Arcade.scaled(Arcade.Buzzes.SCORE, scale)) }, 900)
         }
     }

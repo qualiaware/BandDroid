@@ -150,7 +150,12 @@ class BeatLanes(host: GameView) : Game(host) {
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .setBufferSizeInBytes(pcm.size * 2)
                 .build()
-                .also { it.write(pcm, 0, pcm.size); it.play() }
+                .also {
+                    it.write(pcm, 0, pcm.size)
+                    // The song at the Arcade's volume (a little under the effects).
+                    it.setVolume(ArcadeSound.volume * .8f)
+                    it.play()
+                }
         }.getOrNull()
         startedAt = System.nanoTime()
     }
