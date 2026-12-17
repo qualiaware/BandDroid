@@ -1,7 +1,8 @@
 # Screenshots of a branch's screens on an emulator, to check a UI change before it reaches a
 # phone: builds a debug APK, opens each screen on a Fold-cover-sized emulator in dark and light,
 # and puts the PNGs and the logcat on a private draft release named screens-<branch>.
-# No band is connected, so the screens show their not-connected states.
+# No band is connected, so the screens show their not-connected states. Arcade games are
+# shot in landscape with touch input as player 1, on the cover and the unfolded screen.
 
 name: screens
 
@@ -122,6 +123,40 @@ jobs:
             shot "$t-30-arcade-settings" ArcadeSettingsActivity
             shot "$t-31-handwriting" HandwritingActivity
             shot "$t-32-calls" CallsActivity
+          done
+          # Each Arcade game, landscape, a few seconds in, with some touch input for player 1.
+          adb shell cmd uimode night yes
+          game() {
+            id=$1; mode=$2; tag=$3
+            adb shell am force-stop $PKG
+            adb shell am start -W -n "$PKG/$A.ArcadeGameActivity" --es game "$id" --es mode "$mode"
+            sleep 3
+            adb exec-out screencap -p > "screens/game-$tag-$id-a.png"
+            for i in 1 2 3; do
+              adb shell input swipe 700 700 1100 500 250
+              adb shell input tap 1150 450
+            done
+            sleep 2
+            adb exec-out screencap -p > "screens/game-$tag-$id-b.png"
+            adb shell input swipe 1000 450 1300 450 600 &
+            sleep 4
+            adb exec-out screencap -p > "screens/game-$tag-$id-c.png"
+            wait
+          }
+          for id in paddle hoops draw pop beat siege lock fuse; do
+            case $id in paddle|draw|fuse) m=computer ;; *) m=solo ;; esac
+            game $id $m cover
+          done
+          # The same on an unfolded Fold's inner screen.
+          adb shell wm size 1812x2176
+          adb shell wm density 420
+          adb shell am force-stop $PKG
+          shot "wide-05-arcade" ArcadeActivity
+          shot "wide-01-home" MainActivity
+          shot "wide-03-gestures" GesturesActivity
+          for id in paddle siege beat; do
+            case $id in paddle) m=computer ;; *) m=solo ;; esac
+            game $id $m wide
           done
           adb logcat -d > screens/logcat.txt
           adb logcat -d -b crash > screens/crash.txt
