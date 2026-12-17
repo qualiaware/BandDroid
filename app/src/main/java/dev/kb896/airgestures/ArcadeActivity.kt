@@ -24,19 +24,19 @@ class ArcadeActivity : Screen() {
         super.onCreate(savedInstanceState)
         players = column()
         games = column(gap = 12f)
-        show(pageColumn().apply {
+        // BandDroid 0.11: a tab of its own; Arcade settings is the gear in its header.
+        showTab(pageColumn().apply {
             addView(note("Bands only control the game while it's open."))
             addView(card("Players", column(gap = 8f).apply {
                 addView(players)
                 addView(row(gap = 10f).apply {
                     addView(pill("Test buzz", R.drawable.ic_zap) { check() }.first)
-                    addView(pill("Settings", R.drawable.ic_sliders) {
-                        startActivity(Intent(this@ArcadeActivity, ArcadeSettingsActivity::class.java))
-                    }.first)
                 })
             }))
             addView(card("Games", games))
-        }, title = "Arcade")
+        }, Tab.ARCADE, "Arcade", iconButton(R.drawable.ic_sliders, "Arcade settings") {
+            startActivity(Intent(this@ArcadeActivity, ArcadeSettingsActivity::class.java))
+        })
     }
 
     override fun onResume() {

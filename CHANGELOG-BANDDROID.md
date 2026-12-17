@@ -2,6 +2,32 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.11.0
+
+- **A new look**, "Fringe Glass": a near-black page, glass cards, Geist type, and a red and blue
+  fringe on whatever is selected. Light mode has a matching look. Renders of the actual Neural
+  Band replace the band video.
+- **Four tabs**: Home, Gestures, Arcade and Settings, in a bar at the bottom.
+- **Home**: the band's battery, big, beside its render (two bands: both). Tap the band for its
+  sheet: Test buzz, connect, battery, hand seen, last gesture, wrist, its profiles with two bands,
+  Bands and Band firmware. Under it the Controls switch, the profile in force (tap it to switch
+  profile) with its first two gestures, Setup while steps are left, a new version when there is
+  one, Practice and Activity.
+- **Gestures**: the profiles as chips, and the chosen one's gestures, dials, drags and drawings
+  right there. Problems show as one amber line each. Everything that works in every profile is
+  underneath: Band controls, Drawings, Sequences, Handwriting, Home devices, During calls, Mouse
+  mode. A profile's apps, Phone locked, Send everything to automation and Delete are in Profile
+  settings.
+- **Settings** is a short list: Bands, Setup, Battery, Band firmware; Taps and swipes, Mouse,
+  Buzzes, Voice assistant; Notifications, Look, Back up and restore, About. Light, dark or
+  following the phone is chosen in Look (the sun/moon switch is gone).
+- **About** says where BandDroid comes from: Air Gestures by 896kb, with links to it, to the
+  credits, and to what this fork changes on GitHub. Ko-fi for both, 896kb's and qualiaware's.
+- Moved: Back up and restore out of Setup; Band vibration and Notifications buzzing into Buzzes;
+  Personal words into Handwriting; Licenses into About; Your bands is now Bands, with Test buzz per
+  band and "Wear them: Take turns / One each wrist" for two bands.
+- Pickers and confirmations open as bottom sheets.
+
 ## 0.10.0
 
 - **Arcade** (Home › Arcade): two-player games for one or two bands, in landscape and kept

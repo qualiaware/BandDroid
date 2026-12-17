@@ -110,6 +110,10 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".BandsActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
+        <!-- BandDroid 0.11: Settings' pages, and the Gestures tab's Band controls and Sequences. -->
+        <activity android:name=".SettingsPageActivity" android:exported="false" />
+        <activity android:name=".BandControlsActivity" android:exported="false" />
+        <activity android:name=".SequencesActivity" android:exported="false" />
         <activity android:name=".BuzzesActivity" android:exported="false" />
         <activity android:name=".BuzzEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".GestureActivity" android:exported="false" />

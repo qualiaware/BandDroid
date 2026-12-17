@@ -42,6 +42,8 @@ class HandwritingActivity : GestureScreen() {
                 addView(rows)
             }))
             addView(note)
+            // BandDroid 0.11: moved here from Setup.
+            addView(card(null, navRow(R.drawable.ic_pencil, "Personal words") { open<PersonalWordsActivity>() }))
         }, title = "Handwriting")
         titleButton(R.drawable.ic_help, "How handwriting works") { help() }
     }

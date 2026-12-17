@@ -78,11 +78,11 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
   right wrist's profiles.
 - **Two bands as a spare**: both on the same wrist (one wears while the other charges and
   rests), or one on each wrist as in Air Gestures.
-- **Your bands** (Setup, or Home): each band in use, connected, not nearby (and when it was last
-  seen), resting on the charger or switched off, with its wrist and battery and a connect
-  switch; and the bands **used before**, to bring back (or swap in) without a new claim.
+- **Bands** (Settings, or the band sheet on Home): each band in use, connected, not nearby (and when it was last
+  seen), resting on the charger or switched off, with its wrist, battery, Test buzz and a
+  connect switch; and **other bands** used before, to bring back (or swap in) without a new claim.
 
-**Arcade** (Home › Arcade)
+**Arcade** (its own tab)
 - **Two-player games for the bands**, landscape, sized for any screen and kept running through a
   fold or unfold. Each player is a band, the touch screen or the computer.
 - While a game is open it has the bands: gestures run nothing, the forearm and every pinch go to
@@ -101,7 +101,17 @@ This list is kept up to date with every change. Version by version: [CHANGELOG-B
 - **1 player** against the computer (Easy, Normal, Hard) or **2 players**.
 
 **Look and app**
-- **Dark mode**, with a sun/moon switch on Home, and BandDroid's own **Settings** screen.
+- **Its own look** ("Fringe Glass"): a near-black page, glass cards, Geist type, a red and blue
+  fringe on what's selected, and renders of the actual Neural Band. Light mode too.
+- **Four tabs** (Home, Gestures, Arcade, Settings) instead of one long Home page. Home shows the
+  battery beside the band, a band sheet (tap the band), the Controls switch, the profile in force
+  with its first gestures, and Setup or a new version only while there's something to do.
+  Gestures shows the profiles as chips with the chosen one's gestures on the same page.
+- BandDroid's own **Settings**: Bands, Setup, Battery, Band firmware, Taps and swipes, Mouse,
+  Buzzes, Voice assistant, Notifications, Look (dark, light or the phone's), Back up and restore,
+  About.
+- **About** credits Air Gestures as the original, links to what BandDroid changes, and has Ko-fi
+  for both 896kb and qualiaware.
 - **Icons**: Nebula Buddy or Band Buddy. The band on Home in black or sand.
 - **One app ID** (`cc.qualia.banddroid`), installs beside Air Gestures; updates from GitHub
   Releases instead of the 896 Store. The launcher icon always opens Home.
