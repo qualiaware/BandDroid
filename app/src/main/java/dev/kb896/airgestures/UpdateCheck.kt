@@ -31,13 +31,14 @@ object UpdateCheck {
     const val NOTIFICATION_ID = 4711
     const val EVERY_MS = 2L * 60 * 60 * 1000
     private const val API = "https://api.github.com/repos/qualiaware/BandDroid/releases/latest"
+    /** Where releases before 0.11.1 had to put the APK; still used if a release has no .apk asset listed. */
     const val APK = "https://github.com/qualiaware/BandDroid/releases/latest/download/banddroid.apk"
     const val RELEASES = "https://github.com/qualiaware/BandDroid/releases"
     /** The 896 Store, and the site to get it from. */
     const val STORE = "dev.kb896.store"
     const val STORE_SITE = "https://store.896.ro/"
 
-    data class Release(val tag: String, val notes: String)
+    data class Release(val tag: String, val notes: String, val apk: String? = null)
 
     /** BandDroid isn't in the 896 Store, so it never counts as installed for this app. */
     @Suppress("UNUSED_PARAMETER")
@@ -62,7 +63,7 @@ object UpdateCheck {
                 ?: return@Thread
             if (!newer(release.tag, version(app))) return@Thread
             val told = prefs.getString("notified", "") == release.tag
-            prefs.edit().putString("notified", release.tag).putString("notes", release.notes).apply()
+            prefs.edit().putString("notified", release.tag).putString("notes", release.notes).putString("apk", release.apk).apply()
             if (!told && Notice.UPDATES.on(app)) notify(app, release)
             then?.invoke()
         }.start()
@@ -73,7 +74,19 @@ object UpdateCheck {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val tag = prefs.getString("notified", "").orEmpty()
         if (tag.isEmpty() || !newer(tag, version(context))) return null
-        return Release(tag, prefs.getString("notes", "").orEmpty())
+        return Release(tag, prefs.getString("notes", "").orEmpty(), prefs.getString("apk", null))
+    }
+
+    /** The APK to download for the release the check last found: its own asset, else the old fixed name. */
+    fun apkUrl(context: Context): String = available(context)?.apk ?: APK
+
+    /**
+     * The release's APK among its assets, whatever it's named (BandDroid-0.11.1.apk, banddroid.apk):
+     * an .apk that isn't an unsigned build, preferring one named for the app. Null without one.
+     */
+    fun pickApk(assets: List<Pair<String, String>>): String? {
+        val apks = assets.filter { (name, _) -> name.endsWith(".apk", ignoreCase = true) && !name.contains("unsigned", ignoreCase = true) }
+        return (apks.firstOrNull { it.first.contains("banddroid", ignoreCase = true) } ?: apks.firstOrNull())?.second
     }
 
     private fun fetch(): Release? {
@@ -92,7 +105,12 @@ object UpdateCheck {
         val latest = org.json.JSONObject(body)
         val tag = latest.optString("tag_name").ifEmpty { return null }
         // The notes are the changelog, then an install section the app doesn't need.
-        return Release(tag, latest.optString("body").substringBefore("## Install").trim())
+        val assets = latest.optJSONArray("assets")
+        val apk = pickApk((0 until (assets?.length() ?: 0)).map {
+            val asset = assets!!.getJSONObject(it)
+            asset.optString("name") to asset.optString("browser_download_url")
+        }.filter { it.second.isNotEmpty() })
+        return Release(tag, latest.optString("body").substringBefore("## Install").trim(), apk)
     }
 
     /** "v0.3.9" against "0.3.8" or "0.3.9-dev": numerically, by the base version. */
@@ -139,7 +157,7 @@ object UpdateCheck {
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setSmallIcon(R.drawable.ic_hand)
             .setContentIntent(open(RELEASES, 2))
-            .addAction(Notification.Action.Builder(null, "Update", open(APK, 1)).build())
+            .addAction(Notification.Action.Builder(null, "Update", open(release.apk ?: APK, 1)).build())
             .setAutoCancel(true)
             .build()
         manager.notify(NOTIFICATION_ID, notification)

@@ -124,7 +124,7 @@ automation broadcasts, handwriting, firmware updates, two bands.
 
 ## Install
 
-Get `banddroid.apk` from [Releases](https://github.com/qualiaware/BandDroid/releases/latest).
+Get the APK (`BandDroid-<version>.apk`) from [Releases](https://github.com/qualiaware/BandDroid/releases/latest).
 Moving from Air Gestures: there, Setup › Export the key and Back up settings; here, Setup ›
 Import and Restore settings.
 Android 13+, arm64. BandDroid has its own app ID (`cc.qualia.banddroid`), so it installs next to

@@ -3,8 +3,8 @@
 #     git tag v0.1.0 && git push origin v0.1.0
 #
 # The app checks https://github.com/qualiaware/BandDroid/releases/latest for updates, and the
-# release asset is always named banddroid.apk, so /releases/latest/download/banddroid.apk
-# serves the newest one.
+# release's .apk asset can have any name (BandDroid-0.11.1.apk); the app takes the download
+# link from the release itself.
 #
 # Release signing comes from repository secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS,
 # KEY_PASSWORD. A tag without them fails instead of publishing an unsigned APK. Keep the same
@@ -134,17 +134,17 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           # Releases are signed outside CI (the key isn't in Actions): the release and its
-          # banddroid.apk are then published by hand, and this build has nothing to do.
-          if [ -z "$KEYSTORE_BASE64" ]; then echo "::notice::No signing secrets: the release is published by hand with a locally signed banddroid.apk."; exit 0; fi
+          # APK are then published by hand, and this build has nothing to do.
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::notice::No signing secrets: the release is published by hand with a locally signed APK."; exit 0; fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
           "$GRADLE_RETRY" assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk banddroid.apk
+          cp app/build/outputs/apk/release/app-release.apk "BandDroid-${GITHUB_REF_NAME#v}.apk"
 
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v') && hashFiles('banddroid.apk') != ''
+        if: startsWith(github.ref, 'refs/tags/v') && hashFiles('BandDroid-*.apk') != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes=$(awk '/^## /{n++} n==1' CHANGELOG-BANDDROID.md 2>/dev/null | tail -n +2)
-          gh release create "${GITHUB_REF_NAME}" banddroid.apk --title "BandDroid ${GITHUB_REF_NAME#v}" --notes "${notes:-BandDroid ${GITHUB_REF_NAME#v}}"
+          gh release create "${GITHUB_REF_NAME}" BandDroid-*.apk --title "BandDroid ${GITHUB_REF_NAME#v}" --notes "${notes:-BandDroid ${GITHUB_REF_NAME#v}}"

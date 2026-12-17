@@ -473,7 +473,7 @@ class SettingsPageActivity : Screen() {
         body.addView(card(null, list().apply {
             addView(navRow(R.drawable.ic_list_ordered, "What's new") { openUrl(UpdateCheck.RELEASES) })
             addView(navRow(R.drawable.ic_arrow_down, "Updates", detail = release?.let { "${it.tag.removePrefix("v")} is out" } ?: "Up to date") {
-                openUrl(if (release != null) UpdateCheck.APK else UpdateCheck.RELEASES)
+                openUrl(if (release != null) UpdateCheck.apkUrl(this@SettingsPageActivity) else UpdateCheck.RELEASES)
             })
         }))
         body.addView(card("The original", column(gap = 4f).apply {

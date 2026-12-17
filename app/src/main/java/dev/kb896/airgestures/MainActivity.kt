@@ -403,7 +403,7 @@ class MainActivity : Screen() {
         if (release != null) {
             val version = release.tag.removePrefix("v")
             cards.addView(actionCard("$version is out", "What's new", "Update", { openUrl(UpdateCheck.RELEASES) }) {
-                openUrl(UpdateCheck.APK)
+                openUrl(UpdateCheck.apkUrl(this@MainActivity))
             })
         }
         cards.visibility = if (cards.childCount == 0) View.GONE else View.VISIBLE
