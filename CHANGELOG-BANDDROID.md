@@ -2,6 +2,12 @@
 
 BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.11.1
+
+- Updates: the APK attached to a release can have any name (such as BandDroid-0.11.1.apk). The
+  update notification and the Update buttons download the release's own APK instead of a fixed
+  banddroid.apk.
+
 ## 0.11.0
 
 - **A new look**, "Fringe Glass": a near-black page, glass cards, Geist type, and a red and blue
