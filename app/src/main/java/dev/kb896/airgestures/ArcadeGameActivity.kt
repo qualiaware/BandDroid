@@ -97,7 +97,8 @@ object Games {
         Info("pop", "Pop Rush", "Aim with your arm, pinch to pop."),
         Info("beat", "Beat Lanes", "Swipe and pinch on the beat."),
         Info("siege", "Drone Siege", "Turn to aim, pinch to fire. High scores."),
-        Info("lock", "Lockpick", "Feel for the click, pinch to turn the pin."),
+        Info("lock", "Lockpick", "Push to a pin, lift till it clicks."),
+        Info("twist", "Lock Twist", "Pinch and twist till it thunks."),
         Info("fuse", "Hot Fuse", "Throw the bomb back before it blows."),
     )
 
@@ -108,6 +109,7 @@ object Games {
         "beat" -> BeatLanes(host)
         "siege" -> DroneSiege(host)
         "lock" -> Lockpick(host)
+        "twist" -> LockTwist(host)
         "fuse" -> HotFuse(host)
         else -> PaddleDuel(host)
     }
@@ -311,7 +313,8 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, val preview: Bool
         (context as? Activity)?.finish()
     }
 
-    private val swipes get() = settings.move == "swipes"
+    /** Players move with thumb swipes (Arcade settings), not the forearm. */
+    val swipes get() = settings.move == "swipes"
     private val armGain get() = settings.armSpeed.toDouble()
     private val upSign get() = if (settings.up == "forward") -1.0 else 1.0
 
@@ -553,6 +556,9 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, val preview: Bool
         }
     }
 
+    /** The pause button was pressed and that finger is still down: its lift doesn't resume. */
+    private var pausePressed = false
+
     private fun onPauseButton(x: Float, y: Float) = hypot(x - pauseX, y - pauseY) < pauseR + 14 * density
 
     @android.annotation.SuppressLint("ClickableViewAccessibility")
@@ -563,7 +569,10 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, val preview: Bool
         val action = event.actionMasked
         when (phase) {
             Phase.PAUSED -> {
-                if (action == MotionEvent.ACTION_UP) {
+                if (action == MotionEvent.ACTION_DOWN) pausePressed = false
+                if (action == MotionEvent.ACTION_UP && pausePressed) {
+                    pausePressed = false
+                } else if (action == MotionEvent.ACTION_UP) {
                     val x = event.x
                     val y = event.y
                     layoutButtons()
@@ -588,6 +597,7 @@ class GameView(context: Context, val seats: List<Arcade.Seat>, val preview: Bool
         }
         if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && onPauseButton(event.getX(index), event.getY(index))) {
             togglePause(true)
+            pausePressed = true
             fingers.clear()
             return true
         }

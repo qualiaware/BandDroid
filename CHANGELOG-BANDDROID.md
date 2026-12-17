@@ -12,8 +12,10 @@ BandDroid's own changes. Everything from Air Gestures is in [CHANGELOG.md](CHANG
 - Games: **Paddle Duel**, **Hoop Shot**, **Quickdraw** (gunslingers at sundown), **Pop Rush**,
   **Beat Lanes** (rhythm), **Drone Siege** (for a high score: turn your arm to move, pinch to
   fire, the band ticks as a bomb falls toward you; the five best scores are kept), **Lockpick**
-  (feel for the pin's sweet spot, pinch for tension, don't snap the pick) and **Hot Fuse** (throw
-  the bomb back before it blows; its ticking speeds up on your band).
+  (pinch and push the pick to a pin, let go, pinch and lift until the band clicks at the shear
+  line; four pins), **Lock Twist** (pinch and twist slowly until the gate falls in with a thunk;
+  each gate turns the other way) and **Hot Fuse** (throw the bomb back before it blows; its
+  ticking speeds up on your band, and the other player feels it faintly).
 - **1 player or 2**: one player plays against the computer, at **Easy**, **Normal** or **Hard**.
 - The lobby shows the games as a gallery of tiles, each one playing itself.
 - **Pause** in every game: the button at the top, or a thumb double tap on a band. Resume,
