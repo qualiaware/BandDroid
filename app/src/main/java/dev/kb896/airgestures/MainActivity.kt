@@ -100,6 +100,18 @@ class MainActivity : Screen() {
         }
     }
 
+    /** The turning band, one per colour, kept so a redraw doesn't start the turn over. */
+    private val turning = mutableMapOf<Boolean, android.graphics.drawable.Drawable?>()
+
+    /** The band turning slowly (once every 12 s), for a band that's on; null if it can't be decoded. */
+    private fun turningBand(): android.graphics.drawable.Drawable? = turning.getOrPut(sand()) {
+        runCatching {
+            val res = if (sand()) R.raw.band_turn_sand else R.raw.band_turn_black
+            android.graphics.ImageDecoder.decodeDrawable(android.graphics.ImageDecoder.createSource(resources, res))
+                .also { (it as? android.graphics.drawable.AnimatedImageDrawable)?.start() }
+        }.getOrNull()
+    }
+
     private fun bandImage(res: Int, alpha: Float) = ImageView(this).apply {
         setImageResource(res)
         this.alpha = alpha
@@ -175,7 +187,10 @@ class MainActivity : Screen() {
                 FrameLayout.LayoutParams(dpi(78f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END))
             renders.addView(bandImage(res, alpha), FrameLayout.LayoutParams(dpi(110f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
         } else {
-            renders.addView(bandImage(res, alpha), FrameLayout.LayoutParams(dpi(140f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END))
+            val image = bandImage(res, alpha)
+            // A band that's on turns; one that's off, charging or not connected stands still.
+            if (connected && !state.paused && !state.charging) turningBand()?.let { image.setImageDrawable(it) }
+            renders.addView(image, FrameLayout.LayoutParams(dpi(140f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END))
         }
 
         stage.addView(row(gap = 8f).apply {
