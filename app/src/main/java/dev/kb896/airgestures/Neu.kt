@@ -69,7 +69,9 @@ object Cb {
     /** An off toggle's track. */
     val TRACK_STRONG get() = if (dark) 0x26FFFFFF else 0x24111214
     /** The floating tab bar. */
-    val BAR get() = if (dark) 0xF2101016.toInt() else 0xF5FFFFFF.toInt()
+    val BAR get() = if (dark) 0xFF101016.toInt() else 0xFFFFFFFF.toInt()
+    /** An opaque raised surface: under a chosen tile or a pressed outline button. */
+    val RAISED get() = if (dark) 0xFF1C1C24.toInt() else 0xFFFFFFFF.toInt()
     /** An outline button's border. */
     val OUTLINE get() = if (dark) 0x59FFFFFF else 0x47111214
     /** Text on a solid fill (the white button in dark, the black one in light). */
@@ -208,7 +210,14 @@ class NeuDrawable(
         shape.inset(margin.toFloat(), margin.toFloat())
         val radius = minOf(radiusDp * density, shape.height() / 2)
         val fringe = if (solid) 1f else pressed
-        if (fringe > 0f) Fringe.drawEdges(canvas, shape, radius, 2 * density, paint, fringe)
+        if (fringe > 0f) {
+            Fringe.drawEdges(canvas, shape, radius, 2 * density, paint, fringe)
+            // A see-through fill would show the red and blue copies inside the shape: lay a raised base under it.
+            if (Color.alpha(fill) < 0xFF) {
+                paint.color = Cb.RAISED
+                canvas.drawRoundRect(shape, radius, radius, paint)
+            }
+        }
         paint.color = fill
         paint.alpha = Color.alpha(fill)
         canvas.drawRoundRect(shape, radius, radius, paint)

@@ -256,7 +256,7 @@ class MainActivity : Screen() {
         profileBlock.addView(row().apply {
             setPadding(dpi(2f), 0, dpi(2f), 0)
             addView(Cb.text(context, 11f, R.font.geist_mono_medium, Cb.INK_900, .08f).apply {
-                text = "${profile.name} profile ›".uppercase()
+                text = (if (profile.name.contains("profile", ignoreCase = true)) "${profile.name} ›" else "${profile.name} profile ›").uppercase()
                 minHeight = dpi(32f)
                 gravity = Gravity.CENTER_VERTICAL
                 isClickable = true

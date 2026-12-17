@@ -81,6 +81,7 @@ jobs:
             adb exec-out screencap -p > "screens/$name.png"
           }
           for mode in yes no; do
+            adb shell am force-stop $PKG
             adb shell cmd uimode night $mode
             sleep 2
             t=$([ $mode = yes ] && echo dark || echo light)
@@ -89,7 +90,7 @@ jobs:
             adb exec-out screencap -p > "screens/$t-02-band-sheet.png"
             adb shell input keyevent KEYCODE_BACK; sleep 1
             shot "$t-03-gestures" GesturesActivity
-            adb shell input swipe 450 1900 450 500 400; sleep 2
+            adb shell input swipe 450 1500 450 300 400; sleep 2
             adb exec-out screencap -p > "screens/$t-04-gestures-scrolled.png"
             shot "$t-05-arcade" ArcadeActivity
             shot "$t-06-settings" SettingsActivity
@@ -102,8 +103,10 @@ jobs:
             shot "$t-15-look" SettingsPageActivity --es page LOOK
             shot "$t-16-backup" SettingsPageActivity --es page BACKUP
             shot "$t-17-about" SettingsPageActivity --es page ABOUT
-            adb shell input swipe 450 1900 450 500 400; sleep 2
+            adb shell input swipe 450 1500 450 300 400; sleep 2
             adb exec-out screencap -p > "screens/$t-18-about-scrolled.png"
+            adb shell input swipe 450 1500 450 300 400; sleep 2
+            adb exec-out screencap -p > "screens/$t-19-about-end.png"
             shot "$t-20-setup" SetupActivity
             shot "$t-21-bands" BandsActivity
             shot "$t-22-buzzes" BuzzesActivity

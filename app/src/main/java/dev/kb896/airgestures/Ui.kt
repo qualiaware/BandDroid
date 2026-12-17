@@ -488,7 +488,7 @@ abstract class Screen : Activity() {
         gravity = Gravity.CENTER
         isSingleLine = true
         minHeight = dpi(38f)
-        setPadding(dpi(16f), dpi(8f), dpi(16f), dpi(8f))
+        setPadding(dpi(12f), dpi(8f), dpi(12f), dpi(8f))
         isClickable = true
         setOnClickListener { onClick() }
     }
@@ -500,23 +500,33 @@ abstract class Screen : Activity() {
             setColor(Cb.TRACK)
         }
         setPadding(dpi(4f), dpi(4f), dpi(4f), dpi(4f))
-        segments.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
+        // Each keeps its own width and shares what is left, so a long label isn't cut to an even split.
+        segments.forEach { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
     }
 
     /** An on/off switch ([Toggle]); [set] runs only on a change. */
     fun onOff(on: Boolean, set: (Boolean) -> Unit): View = Toggle(this, on) { set(it) }
 
     /** A setting: its label and a line of detail on the left, the control on the right. */
-    fun settingRow(label: String, detail: String, control: View) = row(gap = 12f).apply {
-        minimumHeight = dpi(54f)
-        addView(column(gap = 2f).apply {
+    fun settingRow(label: String, detail: String, control: View): LinearLayout {
+        val text = column(gap = 2f).apply {
             addView(Cb.text(context, 16f, color = Cb.INK_900).apply { text = label })
             if (detail.isNotEmpty()) addView(Cb.text(context, 13f, color = Cb.INK_500).apply {
                 text = detail
                 setLineSpacing(0f, 1.2f)
             })
-        }, weighted())
-        addView(control)
+        }
+        // A switch sits at the right; anything wider (a segmented choice) goes under the label, full width.
+        if (control !is Toggle) return column(gap = 10f).apply {
+            setPadding(0, dpi(8f), 0, dpi(8f))
+            addView(text)
+            addView(control, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        return row(gap = 12f).apply {
+            minimumHeight = dpi(54f)
+            addView(text, weighted())
+            addView(control)
+        }
     }
 
     /** One line in the picker: a Lucide icon (tinted) or an app's own icon (as is), and a quiet [detail] on the right. */

@@ -483,13 +483,13 @@ class SettingsPageActivity : Screen() {
                 setPadding(0, dpi(6f), 0, dpi(4f))
             })
             addView(list().apply {
-                addView(navRow(R.drawable.ic_link, "Air Gestures", detail = "gitlab.com/896kb") { openUrl(UPSTREAM) })
+                addView(navRow(R.drawable.ic_link, "Air Gestures", detail = "GitLab") { openUrl(UPSTREAM) })
                 addView(navRow(R.drawable.ic_heart, "Credits") { open<CreditsActivity>() })
             })
         }))
         body.addView(card("This fork", list().apply {
-            addView(navRow(R.drawable.ic_list_ordered, "What BandDroid changes", detail = "On GitHub") { openUrl(CHANGES) })
-            addView(navRow(R.drawable.ic_link, "Source code", detail = "qualiaware/BandDroid") { openUrl(SOURCE) })
+            addView(navRow(R.drawable.ic_list_ordered, "What BandDroid changes", detail = "GitHub") { openUrl(CHANGES) })
+            addView(navRow(R.drawable.ic_link, "Source code", detail = "GitHub") { openUrl(SOURCE) })
             addView(navRow(R.drawable.ic_info, "Licenses") { open<LicensesActivity>() })
         }))
         body.addView(caption("Support on Ko-fi"))

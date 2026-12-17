@@ -259,7 +259,7 @@ class HandwritingActivity : GestureScreen() {
             } else null
         }
         addView(segmented(*segments.toTypedArray()), FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START,
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START,
         ))
     }
 

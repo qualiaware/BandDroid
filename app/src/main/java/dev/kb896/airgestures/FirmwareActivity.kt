@@ -124,7 +124,7 @@ class FirmwareActivity : Screen() {
     }
 
     /** Above the install buttons: what an update can do to the band, in plain terms. */
-    private fun warning() = Cb.text(this, 14f, R.font.geist_bold, Cb.Signal.STOP.label).apply {
+    private fun warning() = Cb.text(this, 14f, R.font.geist_semibold, Cb.STOP_TEXT).apply {
         text = "WARNING: updating the firmware can brick your band. This is not Meta's updater and " +
             "nothing about it is guaranteed to work. It has been tested, on one band, but a failed or " +
             "interrupted update could leave yours unusable, and Meta may not repair or replace it. An " +
@@ -132,8 +132,9 @@ class FirmwareActivity : Screen() {
             "firmware, because the band refuses older versions. Go on only if you accept that risk."
         setLineSpacing(0f, 1.3f)
         background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = dp(14f)
-            setColor(Cb.Signal.STOP.fill)
+            cornerRadius = dp(18f)
+            setColor(Cb.STOP_TEXT and 0x00FFFFFF or 0x1F000000)
+            setStroke(maxOf(1, dpi(1f)), Cb.STOP_TEXT and 0x00FFFFFF or 0x66000000)
         }
         setPadding(dpi(16f), dpi(14f), dpi(16f), dpi(14f))
     }

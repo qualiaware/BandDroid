@@ -249,7 +249,7 @@ class GesturesActivity : GestureScreen() {
         warnings.removeAllViews()
         // What a gesture needs from the phone and doesn't have yet (Setup's steps for them).
         val needs = Setup.steps(this).filter { it.required && !it.done && it.title in NEEDED }
-        for (step in needs) warnings.addView(warnLine("${step.title} isn't set up; gestures that need it do nothing", "Set up") { open<SetupActivity>() })
+        for (step in needs) warnings.addView(warnLine("${step.title}: not set up", "Set up") { open<SetupActivity>() })
         for (warning in texts) warnings.addView(warnLine(warning))
         warnings.visibility = if (texts.isEmpty() && needs.isEmpty()) View.GONE else View.VISIBLE
     }
