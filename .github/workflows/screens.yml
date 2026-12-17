@@ -125,6 +125,12 @@ jobs:
             shot "$t-30-arcade-settings" ArcadeSettingsActivity
             shot "$t-31-handwriting" HandwritingActivity
             shot "$t-32-calls" CallsActivity
+            shot "$t-33-mouse-layer" MouseLayerActivity
+            shot "$t-34-drags" DragsActivity
+            # A game's mode sheet: tap Play on the first game card.
+            shot "$t-35-arcade-mode" ArcadeActivity
+            adb shell input tap 352 1128; sleep 2
+            adb exec-out screencap -p > "screens/$t-35-arcade-mode.png"
           done
           # Each Arcade game, landscape, a few seconds in, with some touch input for player 1.
           adb shell cmd uimode night yes
