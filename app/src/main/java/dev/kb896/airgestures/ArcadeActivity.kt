@@ -55,8 +55,8 @@ class ArcadeActivity : Screen() {
         players.removeAllViews()
         // One player against the computer, or two.
         val solo = Arcade.solo(this)
-        val one = segment("1 player") { if (!solo) { Arcade.setSolo(this, true); render() } }
-        val two = segment("2 players") { if (solo) { Arcade.setSolo(this, false); render() } }
+        val one = segment("1 player") { if (!solo) { Arcade.setSolo(this, true); refresh() } }
+        val two = segment("2 players") { if (solo) { Arcade.setSolo(this, false); refresh() } }
         markSegment(one, solo)
         markSegment(two, !solo)
         players.addView(segmented(one, two), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dpi(8f) })
@@ -67,6 +67,15 @@ class ArcadeActivity : Screen() {
                 else -> ""
             }
             players.addView(navRow(R.drawable.ic_hand, "Player ${player + 1}", detail = detail) { pick(player) })
+        }
+        // One player: against the computer, or alone (in the games that allow it).
+        if (solo) {
+            val alone = Arcade.seat(this, 1) == Arcade.Seat.Nobody
+            val computer = segment("Computer") { if (alone) { Arcade.setSeat(this, 1, Arcade.Seat.Computer); refresh() } }
+            val nobody = segment("None") { if (!alone) { Arcade.setSeat(this, 1, Arcade.Seat.Nobody); refresh() } }
+            markSegment(computer, !alone)
+            markSegment(nobody, alone)
+            players.addView(settingRow("Opponent", "None: just you, where a game allows it", segmented(computer, nobody)))
         }
         // How well the computer plays, when it plays.
         if (Arcade.seat(this, 0) == Arcade.Seat.Computer || Arcade.seat(this, 1) == Arcade.Seat.Computer) {
@@ -131,9 +140,19 @@ class ArcadeActivity : Screen() {
         })
     }
 
-    /** A game's line under its tile; for a high-score game, the best so far. */
-    private fun detail(game: Games.Info) =
-        if (game.id == "siege") DroneSiege.scores(this).firstOrNull()?.let { "Best $it" } ?: game.line else game.line
+    /** A game's line under its tile: for a high-score game the best so far; alone, whether it needs the computer. */
+    private fun detail(game: Games.Info) = when {
+        Arcade.seat(this, 1) == Arcade.Seat.Nobody && !game.solo -> "Two players: you play the computer"
+        game.id == "siege" -> DroneSiege.scores(this).firstOrNull()?.let { "Best $it" } ?: game.line
+        else -> game.line
+    }
+
+    /** Players and games both: a change that alters the tiles' lines. */
+    private fun refresh() {
+        render()
+        renderGames()
+        for (view in previews) view.resume()
+    }
 
     /** The seats a player can take: each band, the touch screen, the computer. */
     private fun pick(player: Int) {
@@ -146,7 +165,7 @@ class ArcadeActivity : Screen() {
                 when (seat) {
                     is Arcade.Seat.Band -> R.drawable.ic_bluetooth
                     Arcade.Seat.Touch -> R.drawable.ic_hand
-                    Arcade.Seat.Computer -> R.drawable.ic_zap
+                    Arcade.Seat.Computer, Arcade.Seat.Nobody -> R.drawable.ic_zap
                 },
                 detail = (seat as? Arcade.Seat.Band)?.let { if (BandService.instance?.isConnected(it.slot) == true) "Connected" else "Not connected" },
             )

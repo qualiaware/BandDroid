@@ -3,10 +3,8 @@ package dev.kb896.airgestures
 import android.graphics.Canvas
 import android.graphics.Path
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 import kotlin.random.Random
 
 /** The look the lock games share. */
@@ -242,6 +240,7 @@ class Lockpick(host: GameView) : Game(host) {
             messageFor[player] = max(0f, messageFor[player] - dt)
             opened[player] = max(0f, opened[player] - dt)
         }
+        if (time >= length && alone) finish(null, "In ${length.toInt()} seconds", title = "${locks[0]} " + if (locks[0] == 1) "lock" else "locks")
         if (time >= length) {
             val a = locks[0] * 10 + set[0].count { it }
             val b = locks[1] * 10 + set[1].count { it }
@@ -256,10 +255,10 @@ class Lockpick(host: GameView) : Game(host) {
     override fun draw(canvas: Canvas) {
         stroke.color = ArcadeTheme.LINE
         stroke.strokeWidth = dp(1.5f)
-        canvas.drawLine(w / 2, dp(84f), w / 2, h, stroke)
+        if (!alone) canvas.drawLine(w / 2, dp(84f), w / 2, h, stroke)
         val left = (length - time).coerceAtLeast(0f)
         label(canvas, "${left.toInt()}", w / 2, dp(66f), 16f, if (left < 10) ArcadeTheme.BAD else ArcadeTheme.DIM, ArcadeTheme.MONO)
-        for (player in 0..1) drawLock(canvas, player)
+        for (player in 0..1) half(canvas, player) { drawLock(canvas, player) }
     }
 
     private fun drawLock(canvas: Canvas, player: Int) {
@@ -345,199 +344,4 @@ class Lockpick(host: GameView) : Game(host) {
             label(canvas, if (isTouch(player)) "Drag right to a pin, then up" else "Pinch: push right, then lift", cx, y, 13f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
         }
     }
-}
-
-/**
- * BandDroid: Lock Twist. A dial lock with four gates. Pinch and twist (turn your forearm) the
- * way the arrow shows: the dial ticks as it turns, rubs harder near the gate, and when you
- * cross the gate slowly it falls in with a THUNK. Too fast and it slips past: go back and try
- * again. Each gate turns the other way. Four gates open the lock; most locks in 60 seconds wins.
- */
-class LockTwist(host: GameView) : Game(host) {
-    private val length = 60f
-    private val gates = 4
-    /** Faster than this (dial degrees a second) and the gate slips past. */
-    private val slow = 150f
-
-    private val locks = IntArray(2)
-    private val dial = FloatArray(2)
-    private val speed = FloatArray(2)
-    private val gate = IntArray(2)
-    private val target = FloatArray(2)
-    private val pinching = BooleanArray(2)
-    private val lastTick = IntArray(2)
-    private val moved = FloatArray(2)
-    private val message = arrayOf("", "")
-    private val messageFor = FloatArray(2)
-    private val messageGood = BooleanArray(2)
-    private val opened = FloatArray(2)
-    private val computerSpeed = FloatArray(2)
-
-    /** Gate [gate]'s way: clockwise (+1) on even gates, back on odd. */
-    private fun way(player: Int) = if (gate[player] % 2 == 0) 1f else -1f
-
-    override fun begin() {
-        locks.fill(0)
-        for (player in 0..1) {
-            dial[player] = 0f
-            newLock(player)
-            messageFor[player] = 0f
-            opened[player] = 0f
-        }
-    }
-
-    private fun newLock(player: Int) {
-        gate[player] = 0
-        newGate(player)
-    }
-
-    private fun newGate(player: Int) {
-        target[player] = dial[player] + way(player) * (50f + Random.nextFloat() * 110f)
-        computerSpeed[player] = skill(110f, 120f, 125f) + (if (Random.nextFloat() < skill(.35f, .15f, .03f)) 70f else 0f)
-    }
-
-    override fun press(player: Int, finger: String, down: Boolean) {
-        if (finger == "index") pinching[player] = down
-    }
-
-    override fun move(player: Int, dx: Double, dy: Double) {
-        if (!pinching[player] && !(host.swipes && !isTouch(player))) return
-        turn(player, dx.toFloat() * 2.5f)
-    }
-
-    private fun turn(player: Int, by: Float) {
-        val before = dial[player]
-        dial[player] += by
-        moved[player] += by
-        val now = dial[player]
-        // A click every 10 degrees; it rubs harder in the last 25 degrees before the gate.
-        val tick = Math.floorDiv(now.toInt(), 10)
-        if (tick != lastTick[player]) {
-            lastTick[player] = tick
-            val toGate = (target[player] - now) * way(player)
-            val near = if (toGate in 0f..25f) 1 - toGate / 25f else 0f
-            buzz(player, Arcade.Buzzes.pulse((80 + 120 * near).toInt(), 16 + (near * 12).toInt()))
-            sound("tick", .2f + .2f * near, .9f)
-        }
-        // Crossing the gate the right way.
-        val t = target[player]
-        val crossed = if (way(player) > 0) before < t && now >= t else before > t && now <= t
-        if (!crossed) return
-        if (speed[player] <= slow) {
-            buzz(player, "190:255:0")
-            sound("thud")
-            sound("clink", .6f, .8f + gate[player] * .1f)
-            gate[player]++
-            if (gate[player] >= gates) {
-                locks[player]++
-                buzz(player, Arcade.Buzzes.WIN)
-                sound("unlock")
-                say(player, "Open!", true)
-                opened[player] = .8f
-                newLock(player)
-            } else {
-                newGate(player)
-            }
-        } else {
-            buzz(player, Arcade.Buzzes.pulse(170, 22))
-            say(player, "Too fast", false)
-        }
-    }
-
-    private fun say(player: Int, text: String, good: Boolean) {
-        message[player] = text
-        messageFor[player] = 1.1f
-        messageGood[player] = good
-    }
-
-    private val backing = BooleanArray(2)
-
-    override fun computer(player: Int, dt: Float) {
-        // It turns toward the gate; when it slipped past (too fast), it backs up and comes again slower.
-        val toGate = (target[player] - dial[player]) * way(player)
-        if (toGate <= 0) {
-            backing[player] = true
-            computerSpeed[player] = skill(110f, 120f, 125f)
-        }
-        if (backing[player]) {
-            if (toGate > 25f) backing[player] = false else turn(player, -way(player) * 160f * dt)
-            return
-        }
-        turn(player, way(player) * computerSpeed[player] * dt)
-    }
-
-    override fun step(dt: Float) {
-        for (player in 0..1) {
-            messageFor[player] = max(0f, messageFor[player] - dt)
-            opened[player] = max(0f, opened[player] - dt)
-            // How fast the dial is turning, smoothed.
-            val now = if (dt > 0) abs(moved[player]) / dt else 0f
-            speed[player] += (now - speed[player]) * min(1f, dt * 12f)
-            moved[player] = 0f
-        }
-        if (time >= length) {
-            val a = locks[0] * 10 + gate[0]
-            val b = locks[1] * 10 + gate[1]
-            finish(if (a > b) 0 else if (b > a) 1 else null, "${locks[0]} – ${locks[1]} locks")
-        }
-    }
-
-    override fun draw(canvas: Canvas) {
-        stroke.color = ArcadeTheme.LINE
-        stroke.strokeWidth = dp(1.5f)
-        canvas.drawLine(w / 2, dp(84f), w / 2, h, stroke)
-        val left = (length - time).coerceAtLeast(0f)
-        label(canvas, "${left.toInt()}", w / 2, dp(66f), 16f, if (left < 10) ArcadeTheme.BAD else ArcadeTheme.DIM, ArcadeTheme.MONO)
-        for (player in 0..1) drawDial(canvas, player)
-    }
-
-    private fun drawDial(canvas: Canvas, player: Int) {
-        val cx = player * w / 2 + w / 4
-        val cy = h * .55f
-        val r = min(w * .13f, h * .26f)
-        label(canvas, "${locks[player]}", cx, h * .1f, 34f, color(player), ArcadeTheme.MONO)
-        // The face, glowing near the gate for a touch player.
-        fill.color = LockLook.BRASS_DARK
-        canvas.drawCircle(cx, cy, r * 1.12f, fill)
-        if (isTouch(player)) {
-            val toGate = (target[player] - dial[player]) * way(player)
-            val near = if (toGate in 0f..40f) 1 - toGate / 40f else 0f
-            fill.color = withAlpha(ArcadeTheme.GOOD, near * near * .6f)
-            canvas.drawCircle(cx, cy, r * 1.12f, fill)
-        }
-        fill.color = LockLook.BRASS
-        canvas.drawCircle(cx, cy, r, fill)
-        // Its notches, turning with the dial.
-        stroke.color = withAlpha(ArcadeTheme.BACKGROUND, .7f)
-        for (i in 0 until 36) {
-            val a = Math.toRadians((dial[player] + i * 10).toDouble())
-            val inner = if (i % 3 == 0) r * .78f else r * .86f
-            stroke.strokeWidth = if (i % 3 == 0) dp(2.5f) else dp(1.5f)
-            canvas.drawLine(cx + cos(a).toFloat() * inner, cy + sin(a).toFloat() * inner, cx + cos(a).toFloat() * r * .95f, cy + sin(a).toFloat() * r * .95f, stroke)
-        }
-        fill.color = LockLook.BRASS_DARK
-        canvas.drawCircle(cx, cy, r * .3f, fill)
-        // The mark at the top, and the way to turn.
-        fill.color = color(player)
-        path.reset()
-        path.moveTo(cx, cy - r * 1.02f)
-        path.lineTo(cx - dp(8f), cy - r * 1.22f)
-        path.lineTo(cx + dp(8f), cy - r * 1.22f)
-        path.close()
-        canvas.drawPath(path, fill)
-        label(canvas, if (way(player) > 0) "↻" else "↺", cx, cy, 30f, ArcadeTheme.INK)
-        // The gates done.
-        for (i in 0 until gates) {
-            fill.color = if (i < gate[player]) ArcadeTheme.GOOD else ArcadeTheme.FIELD
-            canvas.drawCircle(cx + (i - 1.5f) * dp(18f), cy + r * 1.35f, dp(5f), fill)
-        }
-        val y = cy - r * 1.5f
-        if (messageFor[player] > 0) {
-            label(canvas, message[player], cx, y, 20f, withAlpha(if (messageGood[player]) ArcadeTheme.GOOD else ArcadeTheme.BAD, messageFor[player]))
-        } else if (!isComputer(player) && time < 10) {
-            label(canvas, if (isTouch(player)) "Drag slowly till it thunks" else "Pinch and twist slowly", cx, y, 13f, ArcadeTheme.DIM, ArcadeTheme.MEDIUM)
-        }
-    }
-
-    private val path = Path()
 }
